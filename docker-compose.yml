@@ -5,8 +5,8 @@
 x-java-env: &java-env
   JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-hello-react-change-me-2026}
   INTERNAL_SECRET: ${INTERNAL_SECRET:-yt-microservices-internal-secret-2026}
-  CLIENT_URL: ${CLIENT_URL:-http://localhost:3001}
-  SERVER_URL: ${SERVER_URL:-http://localhost:3001}
+  CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+  SERVER_URL: ${SERVER_URL:-http://localhost:8081}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001}
   AUTH_USER_SERVICE_URL: http://auth-user-service:8081
   VIDEO_SERVICE_URL: http://video-service:8082
@@ -15,13 +15,6 @@ x-java-env: &java-env
   LIVE_SERVICE_URL: http://live-service:8085
   MEDIA_SERVICE_URL: http://media-service:8086
   APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
-  REDIS_ENABLED: ${REDIS_ENABLED:-true}
-  REDIS_HOST: ${REDIS_HOST:-redis}
-  REDIS_PORT: ${REDIS_PORT:-6379}
-  # false: tạm dừng toàn bộ Redis Consumer (kiểm thử Message nằm chờ trong Stream)
-  REDIS_CONSUMERS_ENABLED: ${REDIS_CONSUMERS_ENABLED:-true}
-  # Lịch nhắc gia hạn hội viên (payment-service, @Scheduled)
-  MEMBERSHIP_REMINDER_CRON: ${MEMBERSHIP_REMINDER_CRON:-0 0 8 * * *}
   JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xms24m -Xmx96m -XX:MaxMetaspaceSize=64m -XX:ReservedCodeCacheSize=24m -XX:MaxDirectMemorySize=16m -Xss256k -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
 
 x-java-limits: &java-limits
@@ -35,35 +28,6 @@ x-java-limits: &java-limits
         memory: 110M
 
 services:
-  redis:
-    image: redis:7-alpine
-    container_name: yt-redis
-    restart: unless-stopped
-    mem_limit: 64m
-    deploy:
-      resources:
-        limits:
-          memory: 64M
-    command:
-      - "redis-server"
-      - "--maxmemory"
-      - "48mb"
-      - "--maxmemory-policy"
-      - "noeviction"
-      - "--appendonly"
-      - "yes"
-      - "--appendfsync"
-      - "everysec"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - yt-net
-
   postgres:
     image: postgres:16-alpine
     container_name: yt-postgres
@@ -99,6 +63,7 @@ services:
       - yt-net
 
   # One-shot: tao / dong bo tai khoan PostgreSQL theo vai tro (docker/postgres-roles.sql), chay lai moi lan `up`
+
   db-roles:
     image: postgres:16-alpine
     container_name: yt-db-roles
@@ -175,6 +140,8 @@ services:
     container_name: yt-auth-user-service
     restart: unless-stopped
     <<: *java-limits
+    ports:
+      - "8081:8081"
     environment:
       <<: *java-env
       PORT: 8081
@@ -193,8 +160,6 @@ services:
         condition: service_healthy
       db-roles:
         condition: service_completed_successfully
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/health >/dev/null 2>&1 || exit 1"]
       interval: 15s
@@ -212,6 +177,8 @@ services:
     container_name: yt-video-service
     restart: unless-stopped
     <<: *java-limits
+    ports:
+      - "8082:8082"
     environment:
       <<: *java-env
       PORT: 8082
@@ -236,203 +203,7 @@ services:
     networks:
       - yt-net
 
-  payment-service:
-    build:
-      context: ./server-java
-      dockerfile: Dockerfile
-      target: payment-service
-    container_name: yt-payment-service
-    restart: unless-stopped
-    <<: *java-limits
-    environment:
-      <<: *java-env
-      PORT: 8083
-      POSTGRES_URL: jdbc:postgresql://postgres:5432/payment_db
-      # Tai khoan app: SELECT/INSERT/UPDATE (+ DELETE tren bang cho phep). Owner chi dung cho DDL luc khoi dong.
-      POSTGRES_USER: payment_app
-      POSTGRES_PASSWORD: ${PAYMENT_DB_APP_PASSWORD:-dev_payment_app_2026}
-      POSTGRES_OWNER_USER: payment_db_owner
-      POSTGRES_OWNER_PASSWORD: ${PAYMENT_DB_OWNER_PASSWORD:-dev_payment_owner_2026}
-      APP_DB_INFO: "PostgreSQL (payment_db)"
-      APP_BANLIST_SOURCE: internal
-    depends_on:
-      postgres:
-        condition: service_healthy
-      db-roles:
-        condition: service_completed_successfully
-      auth-user-service:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 25s
-    networks:
-      - yt-net
-
-  admin-service:
-    build:
-      context: ./server-java
-      dockerfile: Dockerfile
-      target: admin-service
-    container_name: yt-admin-service
-    restart: unless-stopped
-    <<: *java-limits
-    environment:
-      <<: *java-env
-      PORT: 8084
-      POSTGRES_URL: jdbc:postgresql://postgres:5432/admin_db
-      # Tai khoan app: SELECT/INSERT/UPDATE (+ DELETE tren bang cho phep). Owner chi dung cho DDL luc khoi dong.
-      POSTGRES_USER: admin_app
-      POSTGRES_PASSWORD: ${ADMIN_DB_APP_PASSWORD:-dev_admin_app_2026}
-      POSTGRES_OWNER_USER: admin_db_owner
-      POSTGRES_OWNER_PASSWORD: ${ADMIN_DB_OWNER_PASSWORD:-dev_admin_owner_2026}
-      APP_DB_INFO: "PostgreSQL (admin_db)"
-      APP_BANLIST_SOURCE: internal
-    volumes:
-      - uploads_data:/app/server/uploads
-      - logs_data:/app/server/data
-    depends_on:
-      postgres:
-        condition: service_healthy
-      db-roles:
-        condition: service_completed_successfully
-      auth-user-service:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8084/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 25s
-    networks:
-      - yt-net
-
-  live-service:
-    build:
-      context: ./server-java
-      dockerfile: Dockerfile
-      target: live-service
-    container_name: yt-live-service
-    restart: unless-stopped
-    <<: *java-limits
-    environment:
-      <<: *java-env
-      PORT: 8085
-      MONGO_URI: mongodb://live_app:${LIVE_DB_APP_PASSWORD:-dev_live_app_2026}@mongodb:27017/live_db?authSource=live_db&maxPoolSize=10&minPoolSize=1
-      APP_DB_INFO: "MongoDB (live_db)"
-      APP_BANLIST_SOURCE: internal
-    volumes:
-      - uploads_data:/app/server/uploads
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      auth-user-service:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 25s
-    networks:
-      - yt-net
-
-  media-service:
-    build:
-      context: ./media-service
-      dockerfile: Dockerfile
-    container_name: yt-media-service
-    restart: unless-stopped
-    mem_limit: 200m
-    memswap_limit: 320m
-    deploy:
-      resources:
-        limits:
-          memory: 200M
-        reservations:
-          memory: 48M
-    environment:
-      PORT: 8086
-      INTERNAL_SECRET: ${INTERNAL_SECRET:-yt-microservices-internal-secret-2026}
-      VIDEO_SERVICE_URL: http://video-service:8082
-      UPLOADS_DIR: /app/server/uploads
-      REDIS_ENABLED: ${REDIS_ENABLED:-true}
-      REDIS_HOST: ${REDIS_HOST:-redis}
-      REDIS_PORT: ${REDIS_PORT:-6379}
-    volumes:
-      - uploads_data:/app/server/uploads
-    depends_on:
-      redis:
-        condition: service_healthy
-      video-service:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8086/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    networks:
-      - yt-net
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: yt-frontend
-    restart: unless-stopped
-    mem_limit: 64m
-    deploy:
-      resources:
-        limits:
-          memory: 64M
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    networks:
-      - yt-net
-
-  api-gateway:
-    build:
-      context: .
-      dockerfile: Dockerfile.gateway
-    container_name: yt-api-gateway
-    restart: unless-stopped
-    mem_limit: 128m
-    deploy:
-      resources:
-        limits:
-          memory: 128M
-    ports:
-      - "${GATEWAY_PORT:-3001}:3001"
-    volumes:
-      - uploads_data:/app/uploads:ro
-    depends_on:
-      frontend:
-        condition: service_healthy
-      auth-user-service:
-        condition: service_healthy
-      video-service:
-        condition: service_healthy
-      payment-service:
-        condition: service_healthy
-      admin-service:
-        condition: service_healthy
-      live-service:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    networks:
-      - yt-net
-
 volumes:
-  redis_data:
   postgres_data:
   mongo_data:
   uploads_data:
