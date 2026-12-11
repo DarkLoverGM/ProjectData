@@ -1,29 +1,29 @@
-# VORTEX Stream — Lab 02: Database per Service
+# VORTEX Stream — Lab 03: Hoàn thiện Microservices + ReactJS
 
 - **Sinh viên:** Hồ Ngọc Quyên — MSSV 2124110090
 - **Môn:** Lập trình Web 3 — Spring Boot & Microservices
 - **Đề tài:** VORTEX Stream — nền tảng chia sẻ video theo kiến trúc Microservices
 
-## Nội dung Lab 02
+## Nội dung Lab 03
 
-| Service | Port | Database | Chức năng |
-|---|---:|---|---|
-| `auth-user-service` | 8081 | PostgreSQL `auth_db` | Người dùng, đăng nhập JWT, thông báo |
-| `video-service` | 8082 | MongoDB `video_db` | Video, bình luận, tìm kiếm |
-| `payment-service` | 8083 | PostgreSQL `payment_db` | Gói hội viên, đơn hàng, thanh toán |
-| `admin-service` | 8084 | PostgreSQL `admin_db` | Quản trị, nhật ký, thống kê |
+| Thành phần | Port | Ghi chú |
+|---|---:|---|
+| `auth-user-service` / `video-service` / `payment-service` / `admin-service` | 8081–8084 | Spring Boot, mỗi service một DB |
+| `api-gateway` (Nginx) | **3001** | Cổng vào duy nhất, định tuyến `/api/**` tới từng service |
+| `frontend` (ReactJS) | qua 3001 | Giao diện Client và Admin (`/admin`) |
 
-- Hai hệ quản trị CSDL: **PostgreSQL** và **MongoDB**.
-- Mỗi service một database và tài khoản riêng (`docker/postgres-roles.sql`, `docker/mongo-roles.js`):
-  tài khoản `*_app` chỉ có quyền CRUD, tài khoản `*_owner` dùng cho DDL lúc khởi động.
-  Không service nào truy cập database của service khác — cần dữ liệu thì gọi API qua RestClient.
-- CRUD đầy đủ: gói hội viên (`/api/studio/membership/tiers`), đơn hàng (`/api/payments/...`),
-  video / bình luận (`/api/videos/...`), người dùng (`/api/admin/users/...`).
-- Dữ liệu mẫu: `server-java/seed` (nạp khi `APP_SEED_ENABLED=true`).
+- **DTO / record + Validation** (`@Valid`, `@NotBlank`, `@Email`, ...) cho mọi request.
+- **GlobalExceptionHandler** (`common-lib`): trả lỗi JSON thống nhất (`ErrorResponse`), lỗi validation → 400.
+- **CORS tập trung**: `common-lib/.../config/CorsConfig` (biến `CORS_ORIGINS`) + API Gateway.
+- **Workflow liên service bằng RestClient**:
+  - Mua gói hội viên: payment → auth-user (thông tin người mua, chủ kênh) → tạo đơn → xác nhận → gửi thông báo.
+  - Super Thanks: payment → video (kiểm tra video) → thanh toán → video-service tạo bình luận Super Thanks.
+- **Frontend ReactJS** (`frontend/`): trang Client (xem video, kênh, hội viên, thanh toán) và **Admin CRUD**
+  (người dùng, video, báo cáo vi phạm, đơn hàng, thống kê).
 
 ## Chạy
 
 ```bash
 docker compose up -d --build
-for p in 8081 8082 8083 8084; do curl -s localhost:$p/health; echo; done
+# Mở http://localhost:3001  (Admin: http://localhost:3001/admin)
 ```

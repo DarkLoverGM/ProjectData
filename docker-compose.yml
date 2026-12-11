@@ -5,8 +5,8 @@
 x-java-env: &java-env
   JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-hello-react-change-me-2026}
   INTERNAL_SECRET: ${INTERNAL_SECRET:-yt-microservices-internal-secret-2026}
-  CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
-  SERVER_URL: ${SERVER_URL:-http://localhost:8081}
+  CLIENT_URL: ${CLIENT_URL:-http://localhost:3001}
+  SERVER_URL: ${SERVER_URL:-http://localhost:3001}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001}
   AUTH_USER_SERVICE_URL: http://auth-user-service:8081
   VIDEO_SERVICE_URL: http://video-service:8082
@@ -140,8 +140,6 @@ services:
     container_name: yt-auth-user-service
     restart: unless-stopped
     <<: *java-limits
-    ports:
-      - "8081:8081"
     environment:
       <<: *java-env
       PORT: 8081
@@ -177,8 +175,6 @@ services:
     container_name: yt-video-service
     restart: unless-stopped
     <<: *java-limits
-    ports:
-      - "8082:8082"
     environment:
       <<: *java-env
       PORT: 8082
@@ -211,8 +207,6 @@ services:
     container_name: yt-payment-service
     restart: unless-stopped
     <<: *java-limits
-    ports:
-      - "8083:8083"
     environment:
       <<: *java-env
       PORT: 8083
@@ -248,8 +242,6 @@ services:
     container_name: yt-admin-service
     restart: unless-stopped
     <<: *java-limits
-    ports:
-      - "8084:8084"
     environment:
       <<: *java-env
       PORT: 8084
@@ -277,6 +269,59 @@ services:
       timeout: 5s
       retries: 10
       start_period: 25s
+    networks:
+      - yt-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: yt-frontend
+    restart: unless-stopped
+    mem_limit: 64m
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - yt-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: yt-api-gateway
+    restart: unless-stopped
+    mem_limit: 128m
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    ports:
+      - "${GATEWAY_PORT:-3001}:3001"
+    volumes:
+      - uploads_data:/app/uploads:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      auth-user-service:
+        condition: service_healthy
+      video-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      admin-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     networks:
       - yt-net
 
