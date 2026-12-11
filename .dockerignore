@@ -1,0 +1,13 @@
+node_modules
+frontend/node_modules
+build
+frontend/build
+.git
+.gitignore
+server-java/*/target
+server-java/target
+server/uploads
+server/data
+stitch_modern_animated_video_platform
+*.log
+.DS_Store

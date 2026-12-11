@@ -1,1 +1,45 @@
-.vscode/
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/frontend/node_modules
+/.pnp
+.pnp.js
+
+# testing
+/coverage
+
+# production
+/build
+/frontend/build
+
+# misc
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+.env
+data/*.json
+/public/video/*.mp4
+/public/thumb/
+/public/avatar/
+/server/uploads/
+/server/Route/*.js
+# Firebase service account (khoa bi mat)
+server/firebase-service-account*.json
+*-firebase-adminsdk-*.json
+*.docx
+*.pdf
+# Du lieu mau: media nang, nop kem rieng (server-java/seed/*.jsonl thi commit)
+server-java/seed/seed-media.zip
+
+# Build output Maven / log runtime
+**/target/
+logs/
+**/logs/
