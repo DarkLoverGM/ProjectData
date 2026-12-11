@@ -1,30 +1,29 @@
-# VORTEX Stream — Lab 01: Hai Microservices giao tiếp bằng RestClient
+# VORTEX Stream — Lab 02: Database per Service
 
 - **Sinh viên:** Hồ Ngọc Quyên — MSSV 2124110090
 - **Môn:** Lập trình Web 3 — Spring Boot & Microservices
 - **Đề tài:** VORTEX Stream — nền tảng chia sẻ video theo kiến trúc Microservices
 
-## Nội dung Lab 01
+## Nội dung Lab 02
 
-| Service | Port | Chức năng |
-|---|---:|---|
-| `auth-user-service` | 8081 | Đăng ký / đăng nhập (JWT), hồ sơ người dùng, theo dõi, thông báo |
-| `video-service` | 8082 | Video, bình luận, tìm kiếm, studio |
+| Service | Port | Database | Chức năng |
+|---|---:|---|---|
+| `auth-user-service` | 8081 | PostgreSQL `auth_db` | Người dùng, đăng nhập JWT, thông báo |
+| `video-service` | 8082 | MongoDB `video_db` | Video, bình luận, tìm kiếm |
+| `payment-service` | 8083 | PostgreSQL `payment_db` | Gói hội viên, đơn hàng, thanh toán |
+| `admin-service` | 8084 | PostgreSQL `admin_db` | Quản trị, nhật ký, thống kê |
 
-- Hai service là hai ứng dụng Spring Boot độc lập (module Maven riêng, `main` riêng, port riêng).
-- `video-service` gọi `auth-user-service` bằng **Spring RestClient** (`contracts/.../internal/InternalEventClient`):
-  lấy tên / avatar người đăng video (`GET /internal/users/...`), danh sách người dùng bị chặn,
-  tạo thư viện cho người dùng mới, gửi thông báo khi có video mới.
-- Địa chỉ service khai báo trong `application.properties` (`app.services.*-url`), gọi nội bộ kèm header `X-Internal-Secret`.
-- Module dùng chung: `common-lib` (JWT, CORS, xử lý lỗi), `contracts` (DTO trao đổi + RestClient).
+- Hai hệ quản trị CSDL: **PostgreSQL** và **MongoDB**.
+- Mỗi service một database và tài khoản riêng (`docker/postgres-roles.sql`, `docker/mongo-roles.js`):
+  tài khoản `*_app` chỉ có quyền CRUD, tài khoản `*_owner` dùng cho DDL lúc khởi động.
+  Không service nào truy cập database của service khác — cần dữ liệu thì gọi API qua RestClient.
+- CRUD đầy đủ: gói hội viên (`/api/studio/membership/tiers`), đơn hàng (`/api/payments/...`),
+  video / bình luận (`/api/videos/...`), người dùng (`/api/admin/users/...`).
+- Dữ liệu mẫu: `server-java/seed` (nạp khi `APP_SEED_ENABLED=true`).
 
 ## Chạy
 
 ```bash
 docker compose up -d --build
-curl http://localhost:8081/health
-curl http://localhost:8082/health
-curl http://localhost:8082/api/videos/all     # video-service gọi auth-user-service qua RestClient
+for p in 8081 8082 8083 8084; do curl -s localhost:$p/health; echo; done
 ```
-
-Hoặc chạy từng service: `cd server-java && ./mvnw -pl auth-user-service -am spring-boot:run`.

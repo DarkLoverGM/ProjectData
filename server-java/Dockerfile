@@ -9,11 +9,15 @@ COPY common-lib/pom.xml common-lib/
 COPY contracts/pom.xml contracts/
 COPY auth-user-service/pom.xml auth-user-service/
 COPY video-service/pom.xml video-service/
+COPY payment-service/pom.xml payment-service/
+COPY admin-service/pom.xml admin-service/
 
 COPY common-lib/src common-lib/src
 COPY contracts/src contracts/src
 COPY auth-user-service/src auth-user-service/src
 COPY video-service/src video-service/src
+COPY payment-service/src payment-service/src
+COPY admin-service/src admin-service/src
 
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B package -DskipTests
@@ -43,4 +47,18 @@ FROM runtime-base AS video-service
 COPY --from=builder /build/video-service/target/video-service-*.jar /app/app.jar
 COPY seed /app/server-java/seed
 EXPOSE 8082
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+# --- 3. payment-service ---
+FROM runtime-base AS payment-service
+COPY --from=builder /build/payment-service/target/payment-service-*.jar /app/app.jar
+COPY seed /app/server-java/seed
+EXPOSE 8083
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+# --- 4. admin-service ---
+FROM runtime-base AS admin-service
+COPY --from=builder /build/admin-service/target/admin-service-*.jar /app/app.jar
+COPY seed /app/server-java/seed
+EXPOSE 8084
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

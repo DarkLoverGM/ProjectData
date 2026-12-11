@@ -203,6 +203,83 @@ services:
     networks:
       - yt-net
 
+  payment-service:
+    build:
+      context: ./server-java
+      dockerfile: Dockerfile
+      target: payment-service
+    container_name: yt-payment-service
+    restart: unless-stopped
+    <<: *java-limits
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *java-env
+      PORT: 8083
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/payment_db
+      # Tai khoan app: SELECT/INSERT/UPDATE (+ DELETE tren bang cho phep). Owner chi dung cho DDL luc khoi dong.
+      POSTGRES_USER: payment_app
+      POSTGRES_PASSWORD: ${PAYMENT_DB_APP_PASSWORD:-dev_payment_app_2026}
+      POSTGRES_OWNER_USER: payment_db_owner
+      POSTGRES_OWNER_PASSWORD: ${PAYMENT_DB_OWNER_PASSWORD:-dev_payment_owner_2026}
+      APP_DB_INFO: "PostgreSQL (payment_db)"
+      APP_BANLIST_SOURCE: internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
+      auth-user-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - yt-net
+
+  admin-service:
+    build:
+      context: ./server-java
+      dockerfile: Dockerfile
+      target: admin-service
+    container_name: yt-admin-service
+    restart: unless-stopped
+    <<: *java-limits
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *java-env
+      PORT: 8084
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/admin_db
+      # Tai khoan app: SELECT/INSERT/UPDATE (+ DELETE tren bang cho phep). Owner chi dung cho DDL luc khoi dong.
+      POSTGRES_USER: admin_app
+      POSTGRES_PASSWORD: ${ADMIN_DB_APP_PASSWORD:-dev_admin_app_2026}
+      POSTGRES_OWNER_USER: admin_db_owner
+      POSTGRES_OWNER_PASSWORD: ${ADMIN_DB_OWNER_PASSWORD:-dev_admin_owner_2026}
+      APP_DB_INFO: "PostgreSQL (admin_db)"
+      APP_BANLIST_SOURCE: internal
+    volumes:
+      - uploads_data:/app/server/uploads
+      - logs_data:/app/server/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
+      auth-user-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8084/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - yt-net
+
 volumes:
   postgres_data:
   mongo_data:

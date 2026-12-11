@@ -23,6 +23,8 @@
         <module>contracts</module>
         <module>auth-user-service</module>
         <module>video-service</module>
+        <module>payment-service</module>
+        <module>admin-service</module>
     </modules>
 
     <properties>
