@@ -194,6 +194,11 @@ public class CommentService {
      * Luon la binh luan goc, luu kem so tien + don hang de doi soat.
      */
     public CommentDto postSuperThanks(String videoId, String userId, String text, long amount, String orderId) {
+        // Idempotent: Message bị nhận lại nhiều lần thì không tạo bình luận trùng cho cùng một đơn hàng
+        Comment existing = mongo.findOne(Query.query(Criteria.where("superThanks.orderId").is(orderId)), Comment.class);
+        if (existing != null) {
+            return detail(existing);
+        }
         Comment c = new Comment();
         c.setId(MongoUtils.uuid());
         c.setUserId(userId);

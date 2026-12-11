@@ -26,5 +26,7 @@ public final class RedisQueues {
     public static final String STREAM_DEMO_EMAIL = "stream:demo:email";
     public static final String STREAM_DEMO_EMAIL_DLQ = "stream:demo:email:dlq";
     public static final String GROUP_DEMO_EMAIL = "cg-payment-email";
+    /** Khóa chống xử lý trùng Message: processed:{group}:{eventId}. */
+    public static final String PROCESSED_KEY_PREFIX = "processed:";
     public static final String CHANNEL_BAN_SYNC = "channel:ban-sync";
 }

@@ -153,12 +153,17 @@ public class InternalEventClient {
     }
 
     public void sendNotification(String userId, String title, String content, String link) {
+        sendNotification(null, userId, title, content, link);
+    }
+
+    /** Gửi thông báo với eventId cố định: gửi lại nhiều lần thì Consumer chỉ tạo 1 thông báo. */
+    public void sendNotification(String eventId, String userId, String title, String content, String link) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("userId", userId);
         body.put("title", title);
         body.put("content", content);
         body.put("link", link == null ? "" : link);
-        if (enqueueRedis(RedisQueues.STREAM_NOTIFICATIONS, 5000, "send", body)) {
+        if (enqueueRedis(RedisQueues.STREAM_NOTIFICATIONS, 5000, "send", body, eventId)) {
             return;
         }
         postAsync(authUserUrl + "/internal/notifications/send", body);
@@ -205,7 +210,8 @@ public class InternalEventClient {
         body.put("text", text == null ? "" : text);
         body.put("amount", amount);
         body.put("orderId", orderId);
-        if (enqueueRedis(RedisQueues.STREAM_SUPER_THANKS, 2000, "super_thanks", body)) {
+        // eventId theo orderId: một đơn chỉ tạo đúng 1 bình luận Super Thanks dù Message bị gửi lại
+        if (enqueueRedis(RedisQueues.STREAM_SUPER_THANKS, 2000, "super_thanks", body, "super_thanks:" + orderId)) {
             return;
         }
         postSync(videoUrl + "/internal/comments/super-thanks", body);
@@ -224,12 +230,20 @@ public class InternalEventClient {
         postAsync(mediaUrl + "/internal/compress", body);
     }
 
-    /** Producer: ghi Message JSON vào Redis Stream. */
     private boolean enqueueRedis(String stream, long maxLen, String type, Map<String, Object> payload) {
+        return enqueueRedis(stream, maxLen, type, payload, null);
+    }
+
+    /**
+     * Producer: ghi Message JSON vào Redis Stream. eventId dùng để Consumer chống xử lý trùng lặp
+     * (cùng eventId chỉ được xử lý 1 lần); null thì sinh ngẫu nhiên.
+     */
+    private boolean enqueueRedis(String stream, long maxLen, String type, Map<String, Object> payload, String eventId) {
         if (redis == null || !redis.isEnabled()) return false;
         try {
             String json = mapper.writeValueAsString(payload);
-            String id = redis.xadd(stream, maxLen, Map.of("type", type, "payload", json));
+            String evId = eventId == null || eventId.isBlank() ? type + ":" + UUID.randomUUID() : eventId;
+            String id = redis.xadd(stream, maxLen, Map.of("type", type, "eventId", evId, "payload", json));
             return id != null;
         } catch (Exception e) {
             log.warn("[redis] Enqueue {} failed, falling back to HTTP: {}", stream, e.getMessage());

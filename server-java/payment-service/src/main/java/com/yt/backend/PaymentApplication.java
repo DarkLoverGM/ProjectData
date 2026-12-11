@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoCo
 import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * payment-service runs 100% on PostgreSQL (`payment_db`) using lightweight Spring JDBC (no MongoDB connection,
@@ -19,6 +20,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
         MongoRepositoriesAutoConfiguration.class
 })
 @EnableAsync       // Lab 04: xử lý bất đồng bộ với @Async
+@EnableScheduling  // Lab 05: tác vụ định kỳ với @Scheduled
 public class PaymentApplication {
 
     public static void main(String[] args) {

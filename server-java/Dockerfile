@@ -11,6 +11,7 @@ COPY auth-user-service/pom.xml auth-user-service/
 COPY video-service/pom.xml video-service/
 COPY payment-service/pom.xml payment-service/
 COPY admin-service/pom.xml admin-service/
+COPY live-service/pom.xml live-service/
 
 COPY common-lib/src common-lib/src
 COPY contracts/src contracts/src
@@ -18,6 +19,7 @@ COPY auth-user-service/src auth-user-service/src
 COPY video-service/src video-service/src
 COPY payment-service/src payment-service/src
 COPY admin-service/src admin-service/src
+COPY live-service/src live-service/src
 
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B package -DskipTests
@@ -61,4 +63,10 @@ FROM runtime-base AS admin-service
 COPY --from=builder /build/admin-service/target/admin-service-*.jar /app/app.jar
 COPY seed /app/server-java/seed
 EXPOSE 8084
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+# --- 5. live-service ---
+FROM runtime-base AS live-service
+COPY --from=builder /build/live-service/target/live-service-*.jar /app/app.jar
+EXPOSE 8085
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

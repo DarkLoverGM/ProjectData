@@ -25,6 +25,7 @@ import java.util.function.Consumer;
 public class RedisBroker {
 
     private static final Logger log = LoggerFactory.getLogger(RedisBroker.class);
+    private static final long PROCESSED_TTL_SECONDS = 7 * 24 * 3600L;
 
     private final boolean enabled;
     /** false: không khởi động Consumer, Message nằm chờ trong Stream (kiểm thử Consumer ngừng hoạt động). */
@@ -180,10 +181,28 @@ public class RedisBroker {
                               StreamEntry entry, StreamMessageHandler handler) {
         String id = entry.getID().toString();
         Map<String, String> fields = entry.getFields() == null ? Map.of() : entry.getFields();
+        // Chống xử lý trùng lặp: Message mang eventId chỉ được xử lý thành công 1 lần cho mỗi Consumer Group
+        String eventId = fields.get("eventId");
+        String processedKey = eventId == null || eventId.isBlank() ? null
+                : RedisQueues.PROCESSED_KEY_PREFIX + group + ":" + eventId;
         try {
+            if (processedKey != null) {
+                String claimed = j.set(processedKey, "1",
+                        redis.clients.jedis.params.SetParams.setParams().nx().ex(PROCESSED_TTL_SECONDS));
+                if (claimed == null) {
+                    log.warn("[redis-worker] Skip duplicate {} id={} eventId={}", stream, id, eventId);
+                    j.xack(stream, group, entry.getID());
+                    return;
+                }
+            }
             handler.handle(id, fields);
             j.xack(stream, group, entry.getID());
         } catch (Exception err) {
+            if (processedKey != null) {
+                try {
+                    j.del(processedKey); // xử lý lỗi: cho phép gửi lại Message để xử lý lần nữa
+                } catch (Exception ignored) {}
+            }
             log.error("[redis-worker] Failed {} id={}: {}", stream, id, err.getMessage());
             if (dlqStream != null && !dlqStream.isBlank()) {
                 Map<String, String> dlq = new LinkedHashMap<>(fields);

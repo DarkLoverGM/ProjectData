@@ -25,6 +25,7 @@
         <module>video-service</module>
         <module>payment-service</module>
         <module>admin-service</module>
+        <module>live-service</module>
     </modules>
 
     <properties>
