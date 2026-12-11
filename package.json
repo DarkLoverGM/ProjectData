@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json.schemastore.org/package",
+  "name": "hello-react",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.9.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@testing-library/user-event": "^13.5.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.1",
+    "express-session": "^1.18.1",
+    "firebase": "^13.0.0",
+    "firebase-admin": "^14.5.0",
+    "hls.js": "^1.7.4",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.21.0",
+    "motion": "^14.4.0",
+    "multer": "^2.0.2",
+    "mysql2": "^3.18.0",
+    "nodemailer": "^7.0.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-fontawesome": "^1.7.1",
+    "react-hook-form": "^7.90.0",
+    "react-redux": "^9.2.0",
+    "react-router-dom": "^7.5.0",
+    "react-scripts": "5.0.1",
+    "svg-captcha": "^1.4.0",
+    "swiper": "^11.2.10",
+    "uuid": "^11.1.0",
+    "web-vitals": "^2.1.4",
+    "ws": "^8.21.3",
+    "zustand": "^5.0.15"
+  },
+  "scripts": {
+    "start": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix frontend test",
+    "db:seed": "node server/mongo/seed.js",
+    "db:migrate": "node server/mongo/migrate-from-mysql.js",
+    "db:cleanup": "node server/mongo/cleanup-orphans.js",
+    "db:seed:videos": "node server/mongo/seed-videos.js"
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.6.1",
+    "tailwindcss": "^3.4.19"
+  }
+}

@@ -99,7 +99,6 @@ services:
       - yt-net
 
   # One-shot: tao / dong bo tai khoan PostgreSQL theo vai tro (docker/postgres-roles.sql), chay lai moi lan `up`
-
   db-roles:
     image: postgres:16-alpine
     container_name: yt-db-roles

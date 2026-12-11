@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-error-container":"#ffdad6","tertiary":"#ffb2b7","on-surface":"#e3e1e9","outline":"#958ea0","primary-fixed-dim":"#d0bcff","on-tertiary-container":"#5b0017","background":"#121318","surface-dim":"#121318","inverse-on-surface":"#2f3036","inverse-primary":"#6d3bd7","on-primary":"#3c0091","on-tertiary":"#67001b","on-secondary-fixed":"#001f26","on-primary-fixed-variant":"#5516be","surface-container-highest":"#34343a","on-tertiary-fixed":"#40000d","secondary":"#4cd7f6","primary":"#d0bcff","surface-container":"#1e1f25","surface-container-low":"#1a1b21","primary-container":"#a078ff","surface":"#121318","secondary-fixed-dim":"#4cd7f6","on-secondary-fixed-variant":"#004e5c","on-surface-variant":"#cbc3d7","error-container":"#93000a","on-tertiary-fixed-variant":"#92002a","on-secondary":"#003640","tertiary-fixed-dim":"#ffb2b7","on-primary-container":"#340080","on-error":"#690005","tertiary-fixed":"#ffdadb","on-background":"#e3e1e9","on-secondary-container":"#00424e","inverse-surface":"#e3e1e9","on-primary-fixed":"#23005c","primary-fixed":"#e9ddff","tertiary-container":"#ff516a","surface-variant":"#34343a","surface-container-lowest":"#0d0e13","surface-bright":"#38393f","secondary-container":"#03b5d3","error":"#ffb4ab","secondary-fixed":"#acedff","outline-variant":"#494454","surface-container-high":"#292a2f","surface-tint":"#d0bcff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter":"1.5rem","margin-mobile":"1rem","space-sm":"0.5rem","margin":"2rem","space-xs":"0.25rem","space-md":"1rem","space-xl":"2.5rem","space-lg":"1.5rem","gutter-mobile":"1rem"},"fontFamily":{"headline-lg-mobile":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-hero":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"badge-caps":["Plus Jakarta Sans"],"label-mono-sm":["JetBrains Mono"],"display-hero-mobile":["Plus Jakarta Sans"],"label-mono-md":["JetBrains Mono"],"body-lg":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"]},"fontSize":{"headline-lg-mobile":["26px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"700"}],"headline-sm":["20px",{"lineHeight":"26px","fontWeight":"600"}],"display-hero":["56px",{"lineHeight":"64px","letterSpacing":"-0.03em","fontWeight":"800"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"badge-caps":["10px",{"lineHeight":"12px","letterSpacing":"0.08em","fontWeight":"800"}],"label-mono-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.05em","fontWeight":"500"}],"display-hero-mobile":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"800"}],"label-mono-md":["13px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"500"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"body-sm":["12px",{"lineHeight":"18px","fontWeight":"400"}],"headline-md":["24px",{"lineHeight":"30px","letterSpacing":"-0.01em","fontWeight":"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased selection:bg-primary selection:text-on-primary min-h-screen relative overflow-x-hidden"><div class="fixed inset-0 pointer-events-none z-0"><div class="absolute -top-40 -left-40 w-96 h-96 bg-primary-container/20 rounded-full blur-3xl"></div><div class="absolute top-1/4 -right-40 w-[30rem] h-[30rem] bg-secondary-container/15 rounded-full blur-3xl"></div><div class="absolute bottom-0 left-1/3 w-[36rem] h-[36rem] bg-tertiary-container/10 rounded-full blur-3xl"></div></div><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low/80 backdrop-blur-2xl z-40 flex flex-col justify-between pt-20 pb-6 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="px-4 flex flex-col gap-6"><div class="px-3"><p class="text-label-mono-sm font-label-mono-sm uppercase tracking-wider text-outline">Khám phá VORTEX</p></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-headline-sm"><a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="kham-pha" href="#"><span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform text-secondary">explore</span><span>Khám phá</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="dang-theo-doi" href="#"><span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform text-primary">subscriptions</span><span>Đang theo dõi</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="kenh-cua-toi" href="#"><span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform text-tertiary">person</span><span>Kênh của tôi</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="thu-vien-va-luu-tru" href="#"><span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform text-on-surface-variant">video_library</span><span>Thư viện &amp; Lưu trữ</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="xu-huong" href="#"><span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform text-tertiary-container">local_fire_department</span><span>Xu hướng</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="studio-sang-tao" href="#"><span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform text-primary-container">video_settings</span><span>Studio Sáng tạo</span></a></nav></div><div class="px-4 flex flex-col gap-3"><div class="p-4 rounded-xl bg-surface-container/60 backdrop-blur-md flex flex-col gap-2"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="text-badge-caps font-badge-caps uppercase text-secondary">Phát sóng 4K</span></div><p class="text-body-sm font-body-sm text-outline">Trải nghiệm âm thanh vòm Spatial Audio và HDR Dolby Vision sống động.</p></div><div class="px-3 flex items-center justify-between text-label-mono-sm font-label-mono-sm text-outline"><span class="hover:text-on-surface cursor-pointer transition-colors">Quyền riêng tư</span><span>•</span><span class="hover:text-on-surface cursor-pointer transition-colors">Điều khoản</span><span>•</span><span>v2.4</span></div></div></aside><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/70 backdrop-blur-2xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 w-full px-6 flex items-center justify-between gap-6"><div class="flex items-center gap-8 min-w-[240px]"><div class="flex items-center gap-3 cursor-pointer"><img alt="Vortex Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAZvZE4PsbYTiLWIbumOnD2G76e94NBnoCgbwryCsQ8rOkTlwuf4AitSlPuKmzYDIc5BTRwjqeWhDqmTjNqL4s7kpItVDkJiP2KejpP-6DJNAXjyzuRErQGnQs__eS-BMWvsxiu1FQcbOEpzNnbe9VF1SQK5uR4NqJ_y56DmMqbjf0XKsTM3Y8o6mNxfBrJR7SzdIYgP7gt9osJiJQp3dy7zXo0_EAQBFYfSsVXljfE"/><span class="text-headline-sm font-headline-sm tracking-wider uppercase text-on-surface font-extrabold">VORTEX</span></div></div><div class="flex-1 max-w-2xl hidden md:flex items-center gap-4"><div class="relative w-full max-w-md"><div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline"><span class="material-symbols-outlined text-lg">search</span></div><input class="w-full bg-surface-container/70 text-on-surface placeholder:text-outline text-body-md font-body-md pl-10 pr-12 py-2 rounded-full focus:outline-none focus:bg-surface-container-high transition-colors" placeholder="Tìm kiếm phim, video 4K, nhà sáng tạo..." type="text"/><div class="absolute inset-y-0 right-0 pr-3 flex items-center"><kbd class="text-label-mono-sm font-label-mono-sm text-outline bg-surface-container-high px-1.5 py-0.5 rounded">⌘K</kbd></div></div><div class="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none"><button class="text-body-sm font-body-sm px-3 py-1 rounded-full whitespace-nowrap bg-primary-container text-on-primary-container font-semibold transition-all shadow-[0_0_12px_rgba(160,120,255,0.3)]" type="button">Xu hướng</button><button class="text-body-sm font-body-sm px-3 py-1 rounded-full whitespace-nowrap bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button">Điện ảnh</button><button class="text-body-sm font-body-sm px-3 py-1 rounded-full whitespace-nowrap bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button">Hoạt họa 3D</button><button class="text-body-sm font-body-sm px-3 py-1 rounded-full whitespace-nowrap bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button">Âm nhạc</button><button class="text-body-sm font-body-sm px-3 py-1 rounded-full whitespace-nowrap bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button">AI Video</button></div></div><div class="flex items-center gap-4 min-w-[240px] justify-end"><button class="relative p-0.5 rounded-full overflow-hidden group cursor-pointer shadow-[0_0_15px_rgba(76,215,246,0.25)] hover:shadow-[0_0_20px_rgba(76,215,246,0.4)] transition-all" type="button"><span class="absolute inset-0 bg-gradient-to-r from-secondary via-primary to-tertiary"></span><span class="relative flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface text-body-sm font-headline-sm tracking-wide group-hover:bg-opacity-80 transition-colors"><span class="text-secondary text-base font-bold">+</span><span>Tải lên</span></span></button><div class="relative"><button class="p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative flex items-center justify-center" type="button"><span class="material-symbols-outlined text-xl">notifications</span><span class="absolute top-1.5 right-1.5 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary-container opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary-container"></span></span></button></div><div class="flex items-center cursor-pointer p-0.5 rounded-full ring-2 ring-primary/40 hover:ring-primary transition-all"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3o9CzV6JXExBuoXp0XFJOK5ZGdsU5WzsPJsQ25ge-1Ku09YXTRa7tgnf18dxpra2_RtYI0SPG0vZT20gq_Jq4QN-olu_myg0G39imQGqF3fFdXjBm6nbzFqom7zfKiNRvHXd9XmNb3gsLAHKh5IuA5oxEvrDK4YEg35OtyAhK1yPmTJXgGdpOnbqN0cLQKddhMsRNvzOYjiBz8wj1wPT9Qb3RKpc2WKf3YvbCVpI"/></div></div></div></header><div class="pl-64 relative z-10"><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full">
+<div class="w-full px-6 py-6 max-w-[1720px] mx-auto flex flex-col gap-8">
+<!-- Top Meta Breadcrumb Strip -->
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<div class="flex items-center gap-3">
+<a class="flex items-center gap-1.5 text-secondary hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-base">arrow_back</span>
+<span class="font-headline-sm text-body-sm uppercase tracking-wider">Khám phá</span>
+</a>
+<span class="text-outline">/</span>
+<span class="text-on-surface-variant font-label-mono-sm uppercase text-label-mono-sm">Cinematics &amp; VFX</span>
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant text-label-mono-sm font-label-mono-sm">
+<span class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-sm">visibility</span>
+<span>1.842 đang xem cùng lúc</span>
+</span>
+</div>
+</div>
+<!-- Main Workspace Grid: Cinema Theater Left (8 cols) + Dual Sidebar Right (4 cols) -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+<!-- LEFT SECTION: Theater Stage + Controls + Video Info (xl:col-span-8) -->
+<div class="xl:col-span-8 flex flex-col gap-6">
+<!-- Video Screen Enclosure with Subtle Ambient Backlight -->
+<div class="relative group select-none">
+<!-- Subtle Ambilight Aura -->
+<div class="absolute -inset-2 bg-gradient-to-r from-primary-container/10 via-secondary/10 to-tertiary-container/10 rounded-3xl blur-2xl opacity-50 transition-opacity duration-700 pointer-events-none" id="ambient-aura"></div>
+<!-- Video Viewport Frame -->
+<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-surface-container-lowest shadow-2xl flex items-center justify-center">
+<!-- Video Poster / Render Visual -->
+<img class="w-full h-full object-cover" data-alt="Breathtaking futuristic cyberpunk metropolis in year 2099 with holographic hyperstructures, volumetric violet neon mist, cyan laser grids, ultra-high resolution cinematic photorealistic render with dramatic contrast and deep shadows" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDPY1f7VpXt3HqqYogtNSyb1Y3-yryB4ZqNk6NimvlJz6gnXf1y4JlNYzxPHIMgOGLtrcDq4STjI383tTFLYQoNtTe6xs5vV8DVOhrGCxqN0IojsbQB_OFELIOGsfq5YPn5E58GP5y8lP37__qQ4mwjeMffB7jqC1QUz6pS6nVKuJft2mSwaRVhrbhwoqlDxUlvMdtzflOyHuvmQB5oZbX1y0TqVzKeqAXGPAR73yY"/>
+<!-- Dramatic Vignette & Cinematic Letterbox Mask -->
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-surface-container-lowest/40 pointer-events-none"></div>
+<!-- Big Floating Center Play Action (Idle / Replay Cue) -->
+<button class="absolute z-10 w-20 h-20 rounded-full bg-surface-container-lowest/50 hover:bg-primary-container/40 backdrop-blur-xl flex items-center justify-center transition-all duration-300 transform group-hover:scale-105 active:scale-95 shadow-lg">
+<span class="material-symbols-outlined text-on-surface text-5xl translate-x-0.5">play_arrow</span>
+</button>
+<!-- Floating Glass HUD Controls (Thanh Điều Khiển Nổi) -->
+<div class="absolute bottom-4 left-4 right-4 z-20 flex flex-col gap-2 p-3 sm:p-4 rounded-xl bg-surface-container-low/85 backdrop-blur-2xl transition-all duration-300 shadow-2xl">
+<!-- Scrubber Bar Container with Bookmark Highlights -->
+<div class="relative w-full group/scrubber cursor-pointer py-1.5">
+<!-- Hover Thumbnail Time Preview (Floating popover) -->
+<div class="absolute -top-24 left-1/3 -translate-x-1/2 hidden group-hover/scrubber:flex flex-col items-center gap-1 pointer-events-none transition-all">
+<div class="w-32 h-18 rounded-lg overflow-hidden bg-surface-container-highest shadow-xl">
+<img class="w-full h-full object-cover" data-alt="Miniature frame preview of cyberpunk spacecraft racing through luminous cybernetic tunnel in ultraviolet neon hues" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAw6qjoKLzLiNu6oezQ1YRjIwkttvSZtXfj4B1AyechI9O-t_H0w8dhJEw3bjyWu6qdby-vUaOfselYCgSQNx0Qd-96993MzAHDRyTKDDgj_BWA_cL7sDMFZrppIWeEqV9VYTPUBPXRqobPdgLxWpxWMdrfZ6v98xqeOKp6GnUlgvQVlV9dQZizgYdJSGmxlN8azixxlFawHAWZjGgriy_aLbNdsxHXHcEe_mBsBEk"/>
+</div>
+<span class="text-label-mono-sm font-label-mono-sm px-2 py-0.5 rounded bg-surface-container-lowest text-secondary shadow">08:42</span>
+</div>
+<!-- Timeline Base Tracks -->
+<div class="relative w-full h-1.5 bg-surface-container-highest rounded-full overflow-visible transition-all group-hover/scrubber:h-2.5">
+<!-- Buffered Progress Track -->
+<div class="absolute left-0 top-0 bottom-0 w-3/4 bg-secondary/30 rounded-full"></div>
+<!-- Played Progress Track -->
+<div class="absolute left-0 top-0 bottom-0 w-[42%] bg-gradient-to-r from-primary to-secondary rounded-full"></div>
+<!-- Interactive Glow Head Pin -->
+<div class="absolute left-[42%] top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white opacity-0 group-hover/scrubber:opacity-100 transition-opacity"></div>
+</div>
+</div>
+<!-- HUD Bottom Controls Row -->
+<div class="flex items-center justify-between gap-3 pt-1">
+<!-- Left Playback & Sound Group -->
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-on-surface hover:text-secondary transition-colors" title="Phát / Tạm dừng">
+<span class="material-symbols-outlined text-2xl">pause</span>
+</button>
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-on-surface hover:text-secondary transition-colors" title="Tua 10 giây">
+<span class="material-symbols-outlined text-xl">replay_10</span>
+</button>
+<div class="flex items-center gap-2 group/volume">
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-on-surface hover:text-secondary transition-colors" title="Âm thanh">
+<span class="material-symbols-outlined text-xl">volume_up</span>
+</button>
+<div class="w-16 h-1 bg-surface-container-highest rounded-full overflow-hidden hidden sm:block">
+<div class="w-4/5 h-full bg-secondary"></div>
+</div>
+</div>
+<!-- Timecode Display -->
+<div class="text-label-mono-md font-label-mono-md text-on-surface-variant flex items-center gap-1 pl-1">
+<span class="text-on-surface font-semibold">08:42</span>
+<span class="text-outline">/</span>
+<span>21:05</span>
+</div>
+</div>
+<!-- Right Video Quality & Screen Modes Controls -->
+<div class="flex items-center gap-2">
+<!-- Subtitle Toggle -->
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Phụ đề Tiếng Việt">
+<span class="material-symbols-outlined text-xl">subtitles</span>
+</button>
+<!-- Picture-in-Picture -->
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Hình trong hình (PiP)">
+<span class="material-symbols-outlined text-xl">picture_in_picture_alt</span>
+</button>
+<!-- Cinema Mode Expander -->
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-secondary transition-colors" title="Chế độ Rạp phim">
+<span class="material-symbols-outlined text-xl">fit_screen</span>
+</button>
+<!-- Fullscreen -->
+<button class="p-2 rounded-lg hover:bg-surface-container-high text-on-surface hover:text-primary transition-colors" title="Toàn màn hình">
+<span class="material-symbols-outlined text-xl">fullscreen</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Video Metadata, Creator Badge & Social Action Row -->
+<div class="flex flex-col gap-5 p-6 rounded-2xl bg-surface-container-low/70 backdrop-blur-xl">
+<!-- Title -->
+<h1 class="text-headline-lg font-headline-lg text-on-surface tracking-tight">
+              KỶ NGUYÊN THỰC TẠI MỚI - Hành trình VFX Siêu Thực 2099
+            </h1>
+<!-- Creator & Primary Interaction Toolbar -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<!-- Creator Profile Info -->
+<div class="flex items-center gap-3">
+<img class="w-11 h-11 rounded-full object-cover shrink-0" data-alt="Close up portrait avatar of digital artist Maya Lin with neon rim lighting and cyber aesthetic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJh_R2pIYpKRDOGOZad1W1KtGeor_nLK7bm4OJqL98deBjUg65g-2YxlE5KGuJCERAvPYytH4DZi8vr_2j0n_BTZE0DpK8XWd7W4MPFhups1ou_i0fz0yqE7vQ7duZUunGBuydvTjuGGp1t2SUQ63qfJs9ZQ2hPBuW7H_CxZWnjpp3TpbQ3RXpII5GjiePHiv6idoNkQ9Q9pnnOKd_SErtI-x_DPNJbiPmP4On__k"/>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-body-lg font-headline-sm text-on-surface font-bold">Maya Lin VFX</span>
+<span class="material-symbols-outlined text-secondary text-base" title="Nhà sáng tạo được xác minh">verified</span>
+</div>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">2.4M người theo dõi</span>
+</div>
+<button class="ml-2 px-4 py-2 rounded-full bg-primary text-on-primary text-body-sm font-headline-sm hover:bg-primary-fixed-dim transition-all">
+                Đăng ký
+              </button>
+</div>
+<!-- Interaction Buttons Pill Group -->
+<div class="flex items-center flex-wrap gap-2.5">
+<!-- Like/Upvote -->
+<button class="flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface transition-all">
+<span class="material-symbols-outlined text-tertiary text-lg">favorite</span>
+<span class="text-label-mono-sm font-label-mono-sm font-semibold">98.4K Yêu thích</span>
+</button>
+<!-- Bookmark / Vault -->
+<button class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface transition-all">
+<span class="material-symbols-outlined text-lg">bookmark</span>
+<span class="text-label-mono-sm font-label-mono-sm">12K Lưu trữ</span>
+</button>
+<!-- Share -->
+<button class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-secondary transition-all" title="Chia sẻ">
+<span class="material-symbols-outlined text-lg">share</span>
+<span class="text-label-mono-sm font-label-mono-sm">Chia sẻ</span>
+</button>
+</div>
+</div>
+<!-- Video Synopsis -->
+<div class="p-4 rounded-xl bg-surface-container/60 flex flex-col gap-2">
+<div class="flex items-center gap-3 text-label-mono-sm font-label-mono-sm text-outline">
+<span>Đăng tải: 18 giờ trước</span>
+<span>•</span>
+<span class="text-secondary">420.892 lượt xem 4K</span>
+<span>•</span>
+<span>21 phút 05 giây</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant leading-relaxed">
+              Tác phẩm trình diễn công nghệ xử lý đồ họa thời gian thực kết hợp giữa Generative Neural Field và hệ thống hạt NeRF 4 chiều. Dự án tái hiện thế giới tương lai nơi ranh giới vật lý và vi mạch lượng tử hoàn toàn hòa làm một. Được tinh chỉnh đặc biệt cho trải nghiệm rạp hát Vortex Theater với gam màu Rec.2020 và dải tương phản cực đại.
+            </p>
+</div>
+</div>
+</div>
+<!-- RIGHT SECTION: Dual Interactive Sidebar (Live Chat + Smart Next Flow) (xl:col-span-4) -->
+<div class="xl:col-span-4 flex flex-col gap-4">
+<!-- Tab Selector Switcher -->
+<div class="flex items-center p-1 rounded-xl bg-surface-container-low/90 backdrop-blur-xl">
+<button class="flex-1 py-2 px-3 rounded-lg text-body-sm font-headline-sm transition-all text-on-primary-container bg-primary-container shadow-[0_0_12px_rgba(160,120,255,0.3)] flex items-center justify-center gap-1.5" id="tab-chat-btn">
+<span class="material-symbols-outlined text-base">forum</span>
+<span>Bình luận Trực tiếp</span>
+</button>
+<button class="flex-1 py-2 px-3 rounded-lg text-body-sm font-headline-sm transition-all text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-1.5" id="tab-next-btn">
+<span class="material-symbols-outlined text-base">auto_awesome_motion</span>
+<span>Dòng tiếp nối (Next Flow)</span>
+</button>
+</div>
+<!-- TAB CONTENT 1: Live Canvas Comments (Trò chuyện thời gian thực) -->
+<div class="flex flex-col h-[750px] rounded-2xl bg-surface-container-low/70 backdrop-blur-xl overflow-hidden" id="content-chat">
+<!-- Chat Header Bar -->
+<div class="p-3.5 px-4 bg-surface-container/70 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="text-body-sm font-headline-sm text-on-surface">Vortex Canvas Feed</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-outline hover:text-on-surface transition-colors" title="Cài đặt">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Chat Stream Scroll Area -->
+<div class="flex-1 p-4 overflow-y-auto flex flex-col gap-3.5">
+<!-- Pinned Message -->
+<div class="p-3 rounded-xl bg-surface-container-high/80 flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-body-sm font-headline-sm text-primary font-bold">Alex Rivera</span>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">Đã ghim</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface">
+                Chuyển động camera ở phút 08:30 xử lý bằng drone AI tự hành hay motion control vậy Maya? Quá ảo diệu!
+              </p>
+</div>
+<!-- Regular Live Messages -->
+<div class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container/40 transition-colors">
+<img class="w-7 h-7 rounded-full object-cover mt-0.5 shrink-0" data-alt="Avatar portrait of young anime enthusiast in neon purple lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBh5R7_jQi2DqAxbrRGKU9zXh91KVGUarQRK_LesoyBTjIL3-oXKo8-Hw4sylTUPdw--y8vUM16PK7PQ_EspvYEYyMf1L6EDktnwc3TG3ZrAhwNmgUvrUrNHZisxnrbvBSEOIjFP6Vbh99uDVt6eiXfk1SJQ6lRzjB5Tt-9NisF9qpwDpfdwG20Ql-ViR7_xZJoehkCA4QEYL8Xxf9uWN6r7bX40_fqZRTBmdeW2aU"/>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="text-label-mono-sm font-label-mono-sm font-semibold text-secondary">Kira_Cyber</span>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">08:42</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface">Độ trễ ánh sáng ray tracing 120fps mượt không một vết gợn trên màn Oled.</p>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container/40 transition-colors">
+<img class="w-7 h-7 rounded-full object-cover mt-0.5 shrink-0" data-alt="Avatar portrait of futuristic digital 3D model with cyan highlights" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSm62oTXbZFx9PBLBueusKibDXGfso5pFBvrWu9a_83Qg_mzNTsWEDBAGcNNBub-mg6QAXwac_tkUNNWuivTB02bWDkZ7AyRr41TQsAB8Y-i6tTlRAr90d42tX9sMwphaPXt-EwkjUeLZ7INL0ZQb9EqKaCNzYzGc5XaNsVS-Lku67BvCdpK_PW2N_BPVwp6si69YB_9fqXan7myIUnGYnpw6dKWmA2X8AB_FYKio"/>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="text-label-mono-sm font-label-mono-sm font-semibold text-tertiary">Minh_Holo3D</span>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">08:43</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface">Spatial Audio nghe tiếng phi thuyền lượn từ góc trái ra phía sau gáy đỉnh cao rạp chiếu luôn.</p>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container/40 transition-colors">
+<img class="w-7 h-7 rounded-full object-cover mt-0.5 shrink-0" data-alt="Avatar portrait of music producer with neon headphones" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBczmlwWn-Fk5ow4rY6eYZWMgsCRaGHGqUsFmSimYT-Njj45jFa76U2OVmOXPQv5qS4qH3Z6G3EulKATJUT8DNmL8BmU7012hZy-d5_jNw0hgRG27lb94CMtog6KqYephHpsfknpJZvflOIezWqQiLmvuCcycQ7FuYEld8rU7R_whFTX3pnbR-_pSGWE9JvsRlg_aSgD4x-lxYt3-N32YxDsSHlE1yvzVXlGaPvezc"/>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="text-label-mono-sm font-label-mono-sm font-semibold text-primary">DJ_Synthia</span>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">08:43</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface">Bass drop đoạn mở cổng không gian rung cả bàn phím anh em ơi!</p>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container/40 transition-colors">
+<img class="w-7 h-7 rounded-full object-cover mt-0.5 shrink-0" data-alt="Avatar portrait of a film director with glasses" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEMjgNYGNwaOmdhNYcQLmj1Wqrw7bdrXwK4sq0NHjKq_GGWP8DuFScPuxpZ-V1G4AAfMq5lQ5UfB5ZQEMjWBCeBPo7DFe7uL7aGGz1Oe4qSAAABNCY0scY6SlgysBZKBocUzrsGUuJ_dIp-SyP6wGmlU_GjKtVZuE6-lW43ju1RnGi6NHkgAiN33L4F-OwvxeGql4TyrH7nHelLJUS2R-_dVbBdoInj2RNgQEnrOY"/>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="text-label-mono-sm font-label-mono-sm font-semibold text-on-surface-variant">PhimTruongViet</span>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">08:44</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface">Màu neon tím kết hợp cyan đậm chất Blade Runner hiện đại hóa.</p>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container/40 transition-colors">
+<img class="w-7 h-7 rounded-full object-cover mt-0.5 shrink-0" data-alt="Stylized futuristic robotic avatar with glowing visor" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsynaN_I_GPurnt78xzLIE1Arouwerde9xsCPOYx8oRd_8VBe5TnXXOQHSZyHELtnTNRmgHgTPKagmZip7H6FB0IgOWVdyCAzOGYwpz8iplFOLGc39-Q1IPKqzXi5J9NSRLyHpJZxOCa28Dt9ifXx8eR6jMbf9OO7MS8WPuW3DQSm9QEAdmfPJzquPyRz5hkBK7tqXUVXvW81SkqgfmZo7x0giDi4T0lzbXzIfuh0"/>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="text-label-mono-sm font-label-mono-sm font-semibold text-secondary">Neural_Link</span>
+<span class="text-label-mono-sm font-label-mono-sm text-outline">08:45</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface">Có bản 8K cho kính thực tế ảo Apple Vision Pro không sốp?</p>
+</div>
+</div>
+</div>
+<!-- Bottom Chat Input Field -->
+<div class="p-3.5 bg-surface-container flex items-center gap-2">
+<div class="relative flex-1">
+<input class="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline text-body-sm font-body-sm pl-4 pr-10 py-2.5 rounded-full focus:outline-none focus:ring-1 focus:ring-secondary transition-all" placeholder="Bình luận trên dòng thời gian..." type="text"/>
+<button class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-outline hover:text-secondary transition-colors">
+<span class="material-symbols-outlined text-lg">sentiment_satisfied</span>
+</button>
+</div>
+<button class="p-2.5 rounded-full bg-primary-container text-on-primary-container hover:bg-primary transition-all flex items-center justify-center">
+<span class="material-symbols-outlined text-lg">send</span>
+</button>
+</div>
+</div>
+<!-- TAB CONTENT 2: Smart Next Flow (Dòng tiếp nối thông minh) -->
+<div class="hidden flex-col gap-3.5 h-[750px] overflow-y-auto pr-1" id="content-next">
+<div class="flex items-center justify-between px-1">
+<span class="text-body-sm font-headline-sm text-on-surface">Đề xuất theo Gu Trực quan</span>
+<div class="flex items-center gap-2">
+<span class="text-label-mono-sm font-label-mono-sm text-outline">Tự động phát</span>
+<div class="w-9 h-5 rounded-full bg-secondary-container/40 p-0.5 cursor-pointer flex items-center justify-end">
+<div class="w-4 h-4 rounded-full bg-secondary shadow-md"></div>
+</div>
+</div>
+</div>
+<!-- Video Recommendation Card 1 (Playing Next Up) -->
+<div class="group p-3 rounded-2xl bg-surface-container-low/80 hover:bg-surface-container-high transition-all flex flex-col gap-2.5 cursor-pointer">
+<div class="relative w-full aspect-video rounded-xl overflow-hidden bg-surface-container-highest">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Futuristic mech warrior standing inside quantum energy reactor chamber with neon violet sparks and glowing cyan conduits" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGSWBabq7i7fQpmk_g5xmEOtxBwcjvZ1Tf6h87J6rMHdmX2BvZn5Zb0qhaTTZ-Ide61xZn60IIT17DyW2GbBX0n0ul0yGdqOmUQbGM71ZUAmN54hUxkL20e6ZZILFIZQ0doCn0I96xKDqbxZJNaHQlg7FRgIz-5cm77D27qo-YMtI2eikEkuuEBLCg0_AeY3q-3l9YzT8tC2jBBGR4uRnnq-lUddiBuohurWiMrRA"/>
+<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-label-mono-sm font-label-mono-sm text-on-surface">14:18</span>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container text-badge-caps font-badge-caps uppercase">TIẾP THEO</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-body-sm font-headline-sm text-on-surface line-clamp-2 group-hover:text-secondary transition-colors">
+                Kỹ thuật Dựng Chiến Giáp Mecha 8K Thời Gian Thực
+              </h3>
+<div class="flex items-center justify-between text-label-mono-sm font-label-mono-sm text-outline">
+<span class="text-on-surface-variant">Nexus Studios</span>
+<span>180K lượt xem • 2 ngày trước</span>
+</div>
+</div>
+</div>
+<!-- Video Recommendation Card 2 -->
+<div class="group p-3 rounded-2xl bg-surface-container-low/80 hover:bg-surface-container-high transition-all flex flex-col gap-2.5 cursor-pointer">
+<div class="relative w-full aspect-video rounded-xl overflow-hidden bg-surface-container-highest">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Surreal deep-space cosmic nexus with shifting dimensions, hyper-detailed nebulae, and crystal asteroids with electric purple bioluminescence" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQ53AQCKt99tbMT7KP4kLlRNW_wEt1Aefx3qEjuscHwXo5oqkYkJwM_RvMF5qys-ip8xol3-9bFw_X0Rc73t9BDz954dpF8OfyIrjUcM7FRiRm7rQia8CLkn1l4pkEl9VXrn3iP4mbTclGRwttmKp0nYgVSAg-PuQWQTqN5hnfkwT3nKNgiQnYdcVYaV0Bk4NkK72dR5_VMYt3xQo_fRqrbHuFEi2PjdW5YTa_Bbc"/>
+<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-label-mono-sm font-label-mono-sm text-on-surface">32:05</span>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-secondary text-badge-caps font-badge-caps uppercase">4K HDR</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-body-sm font-headline-sm text-on-surface line-clamp-2 group-hover:text-primary transition-colors">
+                Vượt Ngoài Chân Trời Sự Kiện: Du Hành Hố Đen Lượng Tử
+              </h3>
+<div class="flex items-center justify-between text-label-mono-sm font-label-mono-sm text-outline">
+<span class="text-on-surface-variant">CosmoArt VFX</span>
+<span>450K lượt xem • 1 tuần trước</span>
+</div>
+</div>
+</div>
+<!-- Video Recommendation Card 3 -->
+<div class="group p-3 rounded-2xl bg-surface-container-low/80 hover:bg-surface-container-high transition-all flex flex-col gap-2.5 cursor-pointer">
+<div class="relative w-full aspect-video rounded-xl overflow-hidden bg-surface-container-highest">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Tokyo cyber-alley in year 2088 during neon rainstorm with holographic ramen sign reflecting on wet asphalt in cyan and coral pink" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNZ7zw4JOhHVi9mBHcc0OgPU2DbN3Frqjt5viXATys5ZUn8CTOKrA5iLt42VJG9txBSD-Fwzc7WEz_XT9PYHyuoQtqbtu1kmqUTc1yRgvDqaeTWox21u-JK6HFNqlLUGx1gFYlmJfBuLsEQHfAGpmBSHOfog2FVyQFi8SOx2w1s8KUJ1cmbu7tjBl90O2wIPjSN0SQyiF_6XCLE-NBQVOtMtDJV4PHVUxvkol-uzc"/>
+<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-label-mono-sm font-label-mono-sm text-on-surface">19:40</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-body-sm font-headline-sm text-on-surface line-clamp-2 group-hover:text-tertiary transition-colors">
+                Cơn Mưa Neon Sài Gòn &amp; Neo-Tokyo: Tái Tạo Ánh Sáng Phản Chiếu
+              </h3>
+<div class="flex items-center justify-between text-label-mono-sm font-label-mono-sm text-outline">
+<span class="text-on-surface-variant">Lê Quang Triết</span>
+<span>88K lượt xem • 4 ngày trước</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Micro-interaction Controller for Tabs -->
+<script>
+    (function initTheaterControls() {
+      const tabChatBtn = document.getElementById('tab-chat-btn');
+      const tabNextBtn = document.getElementById('tab-next-btn');
+      const contentChat = document.getElementById('content-chat');
+      const contentNext = document.getElementById('content-next');
+
+      // Tab switcher handlers
+      tabChatBtn?.addEventListener('click', () => {
+        contentChat.classList.remove('hidden');
+        contentChat.classList.add('flex');
+        contentNext.classList.add('hidden');
+        contentNext.classList.remove('flex');
+
+        tabChatBtn.className = "flex-1 py-2 px-3 rounded-lg text-body-sm font-headline-sm transition-all text-on-primary-container bg-primary-container shadow-[0_0_12px_rgba(160,120,255,0.3)] flex items-center justify-center gap-1.5";
+        tabNextBtn.className = "flex-1 py-2 px-3 rounded-lg text-body-sm font-headline-sm transition-all text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-1.5";
+      });
+
+      tabNextBtn?.addEventListener('click', () => {
+        contentNext.classList.remove('hidden');
+        contentNext.classList.add('flex');
+        contentChat.classList.add('hidden');
+        contentChat.classList.remove('flex');
+
+        tabNextBtn.className = "flex-1 py-2 px-3 rounded-lg text-body-sm font-headline-sm transition-all text-on-primary-container bg-primary-container shadow-[0_0_12px_rgba(160,120,255,0.3)] flex items-center justify-center gap-1.5";
+        tabChatBtn.className = "flex-1 py-2 px-3 rounded-lg text-body-sm font-headline-sm transition-all text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-1.5";
+      });
+    })();
+  </script>
+</div></main></div></body></html>
