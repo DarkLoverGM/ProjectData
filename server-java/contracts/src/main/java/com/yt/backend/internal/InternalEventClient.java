@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yt.backend.common.ApiException;
 import com.yt.backend.dto.video.VideoDto;
 import com.yt.backend.dto.video.VideoListResponse;
+import com.yt.backend.redis.RedisBroker;
+import com.yt.backend.redis.RedisQueues;
 import com.yt.backend.websocket.AdminEvent;
 import com.yt.backend.websocket.RealtimeEvent;
 import com.yt.backend.websocket.UserEvent;
@@ -28,7 +30,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Inter-service client: giao tiếp đồng bộ bằng Spring RestClient (Lab 03) và gọi bất đồng bộ (fire-and-forget) qua HTTP.
+ * Inter-service client: giao tiếp đồng bộ bằng Spring RestClient (Lab 03) và bất đồng bộ qua Redis Streams (Lab 04).
  * Enables true Database-per-Service isolation across PostgreSQL and MongoDB microservices without Feign/Netty RAM bloat.
  */
 @Component
@@ -72,6 +74,7 @@ public class InternalEventClient {
     }
 
     private final ObjectMapper mapper;
+    private final RedisBroker redis;
     private final String internalSecret;
     private final String authUserUrl;
     private final String videoUrl;
@@ -82,6 +85,7 @@ public class InternalEventClient {
 
     public InternalEventClient(
             ObjectMapper mapper,
+            RedisBroker redis,
             @Value("${app.internal.secret:yt-microservices-internal-secret-2026}") String internalSecret,
             @Value("${app.services.auth-user-url:http://auth-user-service:8081}") String authUserUrl,
             @Value("${app.services.video-url:http://video-service:8082}") String videoUrl,
@@ -90,6 +94,7 @@ public class InternalEventClient {
             @Value("${app.services.live-url:http://live-service:8085}") String liveUrl,
             @Value("${app.services.media-url:http://media-service:8086}") String mediaUrl) {
         this.mapper = mapper;
+        this.redis = redis;
         this.internalSecret = internalSecret;
         this.authUserUrl = stripTrailingSlash(authUserUrl);
         this.videoUrl = stripTrailingSlash(videoUrl);
@@ -139,6 +144,9 @@ public class InternalEventClient {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("userId", userId);
         payload.put("untilEpochMs", untilEpochMs);
+        if (publishRedis(RedisQueues.CHANNEL_BAN_SYNC, payload)) {
+            return;
+        }
         for (String base : List.of(authUserUrl, videoUrl, paymentUrl, liveUrl)) {
             postAsync(base + "/internal/ban-sync", payload);
         }
@@ -150,6 +158,9 @@ public class InternalEventClient {
         body.put("title", title);
         body.put("content", content);
         body.put("link", link == null ? "" : link);
+        if (enqueueRedis(RedisQueues.STREAM_NOTIFICATIONS, 5000, "send", body)) {
+            return;
+        }
         postAsync(authUserUrl + "/internal/notifications/send", body);
     }
 
@@ -159,6 +170,9 @@ public class InternalEventClient {
         body.put("title", title);
         body.put("content", content);
         body.put("link", link == null ? "" : link);
+        if (enqueueRedis(RedisQueues.STREAM_NOTIFICATIONS, 5000, "bulk", body)) {
+            return;
+        }
         postAsync(authUserUrl + "/internal/notifications/bulk", body);
     }
 
@@ -166,6 +180,9 @@ public class InternalEventClient {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("videoTitle", videoTitle);
         body.put("uploaderId", uploaderId);
+        if (enqueueRedis(RedisQueues.STREAM_NOTIFICATIONS, 5000, "video", body)) {
+            return;
+        }
         postAsync(authUserUrl + "/internal/notifications/video", body);
     }
 
@@ -175,6 +192,9 @@ public class InternalEventClient {
         body.put("title", title);
         body.put("hostId", hostId);
         body.put("hostName", hostName);
+        if (enqueueRedis(RedisQueues.STREAM_NOTIFICATIONS, 5000, "live", body)) {
+            return;
+        }
         postAsync(authUserUrl + "/internal/notifications/live", body);
     }
 
@@ -185,6 +205,9 @@ public class InternalEventClient {
         body.put("text", text == null ? "" : text);
         body.put("amount", amount);
         body.put("orderId", orderId);
+        if (enqueueRedis(RedisQueues.STREAM_SUPER_THANKS, 2000, "super_thanks", body)) {
+            return;
+        }
         postSync(videoUrl + "/internal/comments/super-thanks", body);
     }
 
@@ -195,7 +218,33 @@ public class InternalEventClient {
         body.put("src", src);
         body.put("group", group == null ? "main" : group);
         body.put("preset", preset == null || preset.isBlank() ? "balanced" : preset);
+        if (enqueueRedis(RedisQueues.STREAM_MEDIA_TRANSCODE, 1000, "transcode", body)) {
+            return;
+        }
         postAsync(mediaUrl + "/internal/compress", body);
+    }
+
+    /** Producer: ghi Message JSON vào Redis Stream. */
+    private boolean enqueueRedis(String stream, long maxLen, String type, Map<String, Object> payload) {
+        if (redis == null || !redis.isEnabled()) return false;
+        try {
+            String json = mapper.writeValueAsString(payload);
+            String id = redis.xadd(stream, maxLen, Map.of("type", type, "payload", json));
+            return id != null;
+        } catch (Exception e) {
+            log.warn("[redis] Enqueue {} failed, falling back to HTTP: {}", stream, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean publishRedis(String channel, Map<String, Object> payload) {
+        if (redis == null || !redis.isEnabled()) return false;
+        try {
+            return redis.publish(channel, mapper.writeValueAsString(payload));
+        } catch (Exception e) {
+            log.warn("[redis] Publish {} failed, falling back to HTTP: {}", channel, e.getMessage());
+            return false;
+        }
     }
 
     // ================= Cross-Service Data Lookups (Database-per-Service) =================

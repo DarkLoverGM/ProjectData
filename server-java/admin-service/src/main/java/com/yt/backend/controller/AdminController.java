@@ -11,6 +11,7 @@ import com.yt.backend.dto.Paging;
 import com.yt.backend.dto.SuccessResponse;
 import com.yt.backend.dto.admin.*;
 import com.yt.backend.internal.InternalEventClient;
+import com.yt.backend.redis.RedisBroker;
 import com.yt.backend.service.AdminService;
 import com.yt.backend.service.TrackService;
 import com.yt.backend.websocket.AdminEvent;
@@ -42,6 +43,7 @@ public class AdminController {
     private final JwtService jwt;
     private final AuthCookies cookies;
     private final InternalEventClient events;
+    private final RedisBroker redis;
     private final AdminRealtime adminRealtime;
     private final int port;
     private final String clientUrl;
@@ -49,7 +51,7 @@ public class AdminController {
     private final String dbInfo;
 
     public AdminController(AdminService adminService, TrackService trackService, JwtService jwt, AuthCookies cookies,
-                           InternalEventClient events, AdminRealtime adminRealtime,
+                           InternalEventClient events, RedisBroker redis, AdminRealtime adminRealtime,
                            @Value("${server.port}") int port,
                            @Value("${app.client-url}") String clientUrl,
                            @Value("${spring.datasource.url:jdbc:postgresql://postgres:5432/admin_db}") String dbUrl,
@@ -59,6 +61,7 @@ public class AdminController {
         this.jwt = jwt;
         this.cookies = cookies;
         this.events = events;
+        this.redis = redis;
         this.adminRealtime = adminRealtime;
         this.port = port;
         this.clientUrl = clientUrl;
@@ -107,6 +110,12 @@ public class AdminController {
     @GetMapping("/cluster")
     public List<Map<String, Object>> cluster() {
         return events.clusterHealth();
+    }
+
+    /** Live Redis Streams lengths, pending counts, DLQ counts, and Redis memory usage */
+    @GetMapping("/queues")
+    public Map<String, Object> queues() {
+        return redis.queueStats();
     }
 
     @GetMapping("/system")

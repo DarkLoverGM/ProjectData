@@ -15,6 +15,11 @@ x-java-env: &java-env
   LIVE_SERVICE_URL: http://live-service:8085
   MEDIA_SERVICE_URL: http://media-service:8086
   APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
+  REDIS_ENABLED: ${REDIS_ENABLED:-true}
+  REDIS_HOST: ${REDIS_HOST:-redis}
+  REDIS_PORT: ${REDIS_PORT:-6379}
+  # false: tạm dừng toàn bộ Redis Consumer (kiểm thử Message nằm chờ trong Stream)
+  REDIS_CONSUMERS_ENABLED: ${REDIS_CONSUMERS_ENABLED:-true}
   JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xms24m -Xmx96m -XX:MaxMetaspaceSize=64m -XX:ReservedCodeCacheSize=24m -XX:MaxDirectMemorySize=16m -Xss256k -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
 
 x-java-limits: &java-limits
@@ -28,6 +33,35 @@ x-java-limits: &java-limits
         memory: 110M
 
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: yt-redis
+    restart: unless-stopped
+    mem_limit: 64m
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    command:
+      - "redis-server"
+      - "--maxmemory"
+      - "48mb"
+      - "--maxmemory-policy"
+      - "noeviction"
+      - "--appendonly"
+      - "yes"
+      - "--appendfsync"
+      - "everysec"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - yt-net
+
   postgres:
     image: postgres:16-alpine
     container_name: yt-postgres
@@ -158,6 +192,8 @@ services:
         condition: service_healthy
       db-roles:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/health >/dev/null 2>&1 || exit 1"]
       interval: 15s
@@ -326,6 +362,7 @@ services:
       - yt-net
 
 volumes:
+  redis_data:
   postgres_data:
   mongo_data:
   uploads_data:
