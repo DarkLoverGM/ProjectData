@@ -1,4 +1,4 @@
-# Tự kiểm thử – ShopNova Microservices (thay cho `HoTenKhongDau_MSSV.xlsx`)
+# Tự kiểm thử – ShopNova Microservices (thay cho file Excel tự kiểm thử)
 
 > Tài liệu này thay cho tập tin Excel tự kiểm thử của Lab 05. Cấu trúc giữ đúng 3 Worksheet mà đề yêu cầu:
 > **CRUD**, **Technical**, **Business** (mỗi Worksheet là một mục bên dưới, cột giữ nguyên như đề).
@@ -11,10 +11,8 @@
 
 | Mục | Nội dung |
 |---|---|
-| Họ tên sinh viên | _(điền)_ |
-| MSSV / Lớp | _(điền)_ |
 | Đề tài | Sàn thương mại điện tử C2C ShopNova (Spring Boot & Microservices) |
-| Phiên bản / nhánh Git | _(điền commit hoặc nhánh, vd. `shop-microservices`)_ |
+| Phiên bản / nhánh Git | `shop-microservices` |
 | Ngày kiểm thử | 24/12/2026 (API backend qua Gateway, Docker Compose) |
 | Môi trường | Docker Compose (`docker compose up -d --build`), Gateway `http://localhost:3000`, Eureka `:8761`, Config Server `:8888`, Redis `localhost:6380` (`docker exec shopnova-ms-redis redis-cli …`), Frontend Next.js `:3001` |
 | Công cụ | Postman (`postman/ShopNova-Lab01-03.postman_collection.json`), trình duyệt, `redis-cli` (XINFO / XRANGE stream), Eureka Dashboard, `docker compose logs` |

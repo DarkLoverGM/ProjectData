@@ -1,29 +1,24 @@
-# Kiểm tra chéo – ShopNova Microservices (thay cho `HoTenKhongDau_MSSV_HoTenSinhVienKiemTra.xlsx`)
+# Kiểm tra chéo – ShopNova Microservices (thay cho file Excel kiểm tra chéo)
 
 > Theo Lab 05 – mục **KIỂM TRA CHÉO**:
 > - Sử dụng **cấu trúc tập tin đã xây dựng ở phần tự kiểm thử** ([TEST_CASES.md](TEST_CASES.md)): 3 Worksheet CRUD, Technical, Business.
-> - Lưu thành tập tin mới tên `HoTenKhongDau_MSSV_HoTenSinhVienKiemTra` (bản Markdown: sao chép file này, đổi tên tương ứng,
->   vd. `CROSS_CHECK_NguyenVanA.md`).
 > - Kiểm thử các chức năng và ghi nhận kết quả trên **từng Worksheet**.
 > - Ghi nhận lỗi, chức năng chưa hoàn thành và đề xuất hướng cải thiện.
-> - Gửi kết quả cho sinh viên được kiểm tra để khắc phục lỗi.
+> - Gửi kết quả để khắc phục lỗi.
 >
 > **Kết quả kiểm tra chéo phải phản ánh đúng tình trạng thực tế của Project.** Mọi ô kết quả bên dưới để trống cho tới khi kiểm tra.
 
 ## Thông tin kiểm tra
 
-| Mục | Người được kiểm tra | Người kiểm tra |
-|---|---|---|
-| Họ tên | _(điền)_ | _(điền)_ |
-| MSSV | _(điền)_ | _(điền)_ |
-| Lớp / Nhóm | _(điền)_ | _(điền)_ |
-| Đề tài | Sàn thương mại điện tử C2C ShopNova | — |
-| Link GitHub / nhánh / commit được kiểm tra | _(điền)_ | — |
-| Ngày kiểm tra | — | _(điền)_ |
-| Môi trường chạy | — | _(vd. Docker Compose, máy ..., RAM ...)_ |
+| Mục | Nội dung |
+|---|---|
+| Đề tài | Sàn thương mại điện tử C2C ShopNova |
+| Nhánh / commit được kiểm tra | `shop-microservices` |
+| Ngày kiểm tra | |
+| Môi trường chạy | Docker Compose (`docker compose up -d --build`) |
 
 Quy ước: cột **Đạt** đánh `☑` (đạt) / `☒` (không đạt) / `—` (không áp dụng); **Mức độ**: Nghiêm trọng / Cao / Trung bình / Thấp;
-**Trạng thái khắc phục**: Chưa khắc phục / Đang khắc phục / Đã khắc phục (người được kiểm tra cập nhật) / Đã xác nhận (người kiểm tra xác nhận lại).
+**Trạng thái khắc phục**: Chưa khắc phục / Đang khắc phục / Đã khắc phục / Đã xác nhận (kiểm tra lại).
 
 ---
 
@@ -117,15 +112,6 @@ Kịch bản chi tiết để thực hiện từng mục: xem Phụ lục trong 
 | Technical | 23 | | | |
 | Business | 17 | | | |
 
-Nhận xét chung của người kiểm tra:
+Nhận xét chung:
 
-> _(điền)_
-
-## Xác nhận
-
-| | Người kiểm tra | Người được kiểm tra |
-|---|---|---|
-| Họ tên | _(điền)_ | _(điền)_ |
-| Ngày gửi kết quả / ngày nhận | _(điền)_ | _(điền)_ |
-| Xác nhận (ký / ghi tên) | _(ký)_ | _(ký)_ |
-| Xác nhận đã khắc phục lỗi (người kiểm tra kiểm lại) | _(ký, ngày)_ | — |
+>

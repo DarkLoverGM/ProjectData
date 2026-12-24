@@ -1,6 +1,6 @@
 # ShopNova – Microservices v2 (database-per-service)
 
-> **Sinh viên:** _(Họ tên – MSSV – Lớp)_ · **Đề tài:** Sàn thương mại điện tử C2C ShopNova (Lập trình Web 3 – Spring Boot & Microservices)
+> **Đề tài:** Sàn thương mại điện tử C2C ShopNova (Lập trình Web 3 – Spring Boot & Microservices)
 
 Backend thương mại điện tử C2C ShopNova viết bằng **Spring Boot 4.2 + Spring Cloud 2026.0** (Java 21),
 chia thành **16 microservice nghiệp vụ**, **mỗi service một database riêng** và chỉ sở hữu bảng của mình.

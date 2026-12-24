@@ -4,10 +4,10 @@ Các file Markdown trong thư mục này **thay cho các tập tin Excel** mà L
 
 | Yêu cầu trong đề | File thay thế | Nội dung |
 |---|---|---|
-| `HoTenKhongDau_MSSV.xlsx` – tự kiểm thử (3 Worksheet CRUD / Technical / Business) | [TEST_CASES.md](TEST_CASES.md) | 3 sheet giữ đúng cột của đề + phụ lục 78 kịch bản chi tiết (CRUD 25, Technical 33, Business 20) |
-| `HoTenKhongDau_MSSV_HoTenSinhVienKiemTra.xlsx` – kiểm tra chéo | [CROSS_CHECK.md](CROSS_CHECK.md) | Cùng cấu trúc 3 sheet + bảng lỗi / mức độ / đề xuất / trạng thái khắc phục + xác nhận |
+| Excel tự kiểm thử (3 Worksheet CRUD / Technical / Business) | [TEST_CASES.md](TEST_CASES.md) | 3 sheet giữ đúng cột của đề + phụ lục 78 kịch bản chi tiết (CRUD 25, Technical 33, Business 20) |
+| Excel kiểm tra chéo | [CROSS_CHECK.md](CROSS_CHECK.md) | Cùng cấu trúc 3 sheet + bảng lỗi / mức độ / đề xuất / trạng thái khắc phục |
 
-Cột kết quả đều để trống / "Chưa chạy": chỉ điền sau khi thực sự chạy kiểm thử. Nếu cần nộp đúng định dạng `.xlsx`,
+TEST_CASES.md đã ghi kết quả chạy thật (75/78 Đạt); CROSS_CHECK.md để trống cho người kiểm tra chéo. Nếu cần nộp đúng định dạng `.xlsx`,
 sao chép từng bảng sang một Worksheet cùng tên (CRUD, Technical, Business).
 
 ## Chạy hệ thống
