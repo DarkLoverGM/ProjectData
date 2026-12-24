@@ -14,22 +14,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.AmqpRejectAndDontRequeueException;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageProperties;
-import org.springframework.amqp.support.converter.MessageConverter;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.shopnova.common.error.ApiException;
-import vn.shopnova.notification.config.RabbitMQConfig;
+import vn.shopnova.common.messaging.NonRetryableEventException;
 import vn.shopnova.notification.inbox.NotificationStore;
-import vn.shopnova.notification.messaging.OrderEventConsumer;
 import vn.shopnova.notification.messaging.dto.OrderEventMessage;
 import vn.shopnova.notification.socket.RealtimeGateway;
 
@@ -117,24 +111,17 @@ class OrderNotificationServiceTest {
   }
 
   @Test
-  void consumerChuyenLoiDuLieuThanhRejectKhongRequeue() {
-    OrderEventConsumer consumer = new OrderEventConsumer(service);
-    assertThrows(AmqpRejectAndDontRequeueException.class, () -> consumer.receive(null));
+  void loiDuLieuLaNonRetryableDeChuyenThangSangDead() {
+    assertTrue(new OrderNotificationService.InvalidEventException("x") instanceof NonRetryableEventException);
   }
 
   @Test
   void jsonCuaOrderServiceDocDuocVaoRecord() {
-    MessageConverter converter = new RabbitMQConfig().jsonMessageConverter(json);
     String body = "{\"eventId\":\"" + UUID.randomUUID() + "\",\"eventType\":\"order.cancelled\",\"orderId\":\""
         + orderId + "\",\"orderCode\":\"ORD-1\",\"userId\":\"" + userId + "\",\"shopId\":null,"
         + "\"status\":\"cancelled\",\"paymentStatus\":\"unpaid\",\"totalAmount\":99000.5,"
         + "\"occurredAt\":\"2026-12-24T10:00:00Z\",\"extraField\":1}";
-    MessageProperties props = new MessageProperties();
-    props.setContentType("application/json");
-    props.setHeader("__TypeId__", "vn.shopnova.order.messaging.dto.OrderEventMessage"); // class bên producer
-    props.setInferredArgumentType(OrderEventMessage.class);
-    OrderEventMessage got = (OrderEventMessage) converter.fromMessage(
-        new Message(body.getBytes(StandardCharsets.UTF_8), props));
+    OrderEventMessage got = json.readValue(body, OrderEventMessage.class);
     assertEquals(orderId, got.orderId());
     assertEquals("cancelled", got.status());
     assertEquals(0, new BigDecimal("99000.5").compareTo(got.totalAmount()));

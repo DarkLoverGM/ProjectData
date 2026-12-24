@@ -12,7 +12,16 @@ spring:
       port: ${REDIS_PORT:6380}
       password: ${REDIS_PASSWORD:}
       timeout: 5s
+  # Dữ liệu mẫu (Lab 03): mỗi service JPA nạp classpath:db/seed.sql SAU KHI Hibernate tạo bảng.
+  # Script idempotent (ON CONFLICT DO NOTHING) nên chạy lại mỗi lần khởi động vẫn an toàn.
+  # Tắt bằng SEED_DATA=never. Service không có DataSource (media, notification, assistant...) bỏ qua.
+  sql:
+    init:
+      mode: ${SEED_DATA:always}
+      data-locations: optional:classpath:db/seed.sql
+      continue-on-error: false
   jpa:
+    defer-datasource-initialization: true
     open-in-view: false
     hibernate:
       ddl-auto: ${DB_DDL_AUTO:update}
@@ -31,7 +40,9 @@ spring:
     username: ${DB_USERNAME:social}
     password: ${DB_PASSWORD:social}
     hikari:
-      maximum-pool-size: ${DB_POOL_SIZE:5}
+      maximum-pool-size: ${DB_POOL_SIZE:3}
+      minimum-idle: 1
+      idle-timeout: 60000
 
 server:
   shutdown: graceful

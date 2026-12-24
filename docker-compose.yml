@@ -1,5 +1,8 @@
 # ShopNova – Microservices v2: database-per-service, chia theo từng nhóm bảng.
-# Chạy: cp .env.example .env && docker compose up -d --build
+# Chạy TẤT CẢ (hạ tầng + 19 module Java + frontend Next.js) bằng 1 lệnh:
+#   cp .env.example .env && docker compose up -d --build
+# Maven chỉ build 1 lần cho mọi module (xem Dockerfile). Build lại 1 service: docker compose up -d --build order-service
+# Thứ tự khởi động: postgres/redis + config-server + discovery (song song) -> các service -> gateway -> frontend
 # Gateway ở cổng 3000 (trùng backend NestJS): tắt backend NestJS trước, hoặc đặt GATEWAY_PORT khác.
 
 x-service-env: &service-env
@@ -14,11 +17,25 @@ x-service-env: &service-env
   JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-access-secret-at-least-32-bytes}
   JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
   INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-change-me-internal-secret}
-  # 16 service trên 1 máy: giới hạn heap để vừa RAM (~300MB/service)
-  JAVA_OPTS: -Xmx192m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+  # 19 JVM trên 1 máy: heap 112MB (đổi bằng JAVA_HEAP), JIT C1, SerialGC, trả RAM thừa về OS.
+  # MALLOC_ARENA_MAX=2: glibc không tạo hàng chục arena -> bớt 30-60MB RAM/JVM.
+  DB_POOL_SIZE: ${DB_POOL_SIZE:-3}
+  MALLOC_ARENA_MAX: "2"
+  JAVA_OPTS: &jvm-opts "-Xms32m -Xmx${JAVA_HEAP:-112m} -Xss256k -XX:MaxMetaspaceSize=150m -XX:ReservedCodeCacheSize=24m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20"
+
+# Healthcheck chung cho service Java: cổng HTTP (biến PORT) đã mở = Spring Boot khởi động xong
+x-java-healthcheck: &java-healthcheck
+  test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/localhost/$${PORT}"']
+  interval: 10s
+  timeout: 3s
+  start_period: 40s
+  retries: 30
 
 x-service: &service
   restart: unless-stopped
+  # Giới hạn cứng: vượt thì chỉ container đó bị kill/restart, không làm tràn RAM cả máy
+  mem_limit: ${SERVICE_MEM_LIMIT:-384m}
+  healthcheck: *java-healthcheck
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -29,6 +46,8 @@ services:
   postgres:
     image: postgres:17-alpine
     container_name: shopnova-ms-postgres
+    mem_limit: 384m
+    command: ['postgres', '-c', 'shared_buffers=48MB', '-c', 'max_connections=80', '-c', 'work_mem=2MB', '-c', 'maintenance_work_mem=32MB']
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USERNAME:-social}
@@ -47,8 +66,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: shopnova-ms-redis
+    mem_limit: 128m
     restart: unless-stopped
-    command: ['redis-server', '--appendonly', 'yes']
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '96mb', '--maxmemory-policy', 'noeviction']
     ports: ['6380:6379']
     volumes: [redisdata:/data]
     healthcheck:
@@ -57,30 +77,15 @@ services:
       timeout: 3s
       retries: 5
 
-  # Lab 04: Message Broker cho giao tiếp bất đồng bộ (order-service → notification-service)
-  # Quản trị: http://localhost:15672 (guest/guest)
-  rabbitmq:
-    image: rabbitmq:4-management
-    container_name: shopnova-ms-rabbitmq
-    restart: unless-stopped
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
-    ports: ['5672:5672', '15672:15672']
-    volumes: [rabbitmqdata:/var/lib/rabbitmq]
-    healthcheck:
-      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
   config-server:
     build: { context: ., args: { MODULE: infrastructure/config-server } }
     container_name: shopnova-ms-config
+    mem_limit: 256m
     restart: unless-stopped
     environment:
       CONFIG_REPO: file:/config-repo/
-      JAVA_OPTS: -Xmx128m -XX:+UseSerialGC
+      MALLOC_ARENA_MAX: "2"
+      JAVA_OPTS: *jvm-opts
     volumes: ['./config-repo:/config-repo:ro']
     ports: ['8888:8888']
     healthcheck:
@@ -92,10 +97,12 @@ services:
   discovery-server:
     build: { context: ., args: { MODULE: infrastructure/discovery-server } }
     container_name: shopnova-ms-discovery
+    mem_limit: 300m
     restart: unless-stopped
     environment:
       EUREKA_HOSTNAME: discovery-server
-      JAVA_OPTS: -Xmx160m -XX:+UseSerialGC
+      MALLOC_ARENA_MAX: "2"
+      JAVA_OPTS: *jvm-opts
     ports: ['8761:8761']
     healthcheck:
       test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/localhost/8761"']
@@ -106,6 +113,7 @@ services:
   api-gateway:
     build: { context: ., args: { MODULE: infrastructure/api-gateway } }
     container_name: shopnova-ms-gateway
+    mem_limit: 384m
     restart: unless-stopped
     depends_on:
       config-server: { condition: service_healthy }
@@ -115,8 +123,34 @@ services:
       EUREKA_URL: http://discovery-server:8761/eureka
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:3000,http://localhost:8080,http://localhost:5173}
       NOTIFICATION_SOCKET_URL: http://notification-service:9092
-      JAVA_OPTS: -Xmx192m -XX:+UseSerialGC
+      MALLOC_ARENA_MAX: "2"
+      JAVA_OPTS: *jvm-opts
+      PORT: 3000
     ports: ['${GATEWAY_PORT:-3000}:3000']
+    healthcheck: *java-healthcheck
+
+  # Frontend Next.js (copy từ dự án THLTW_NgocQuyen_Kha_24C/frontend). Trình duyệt gọi thẳng gateway trên host,
+  # nên NEXT_PUBLIC_* là URL nhìn từ máy host (được nhúng lúc build -> đổi thì phải build lại frontend).
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000/api}
+        NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-http://localhost:3000}
+    container_name: shopnova-ms-frontend
+    mem_limit: 256m
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+    restart: unless-stopped
+    depends_on:
+      api-gateway: { condition: service_started }
+    ports: ['${FRONTEND_PORT:-3001}:3001']
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:3001/ || exit 1']
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 10
 
   auth-service:
     <<: *service
@@ -124,6 +158,7 @@ services:
     container_name: shopnova-ms-auth
     environment:
       <<: *service-env
+      PORT: 8101
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-at-least-32-bytes}
       JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-30}
       FIREBASE_SERVICE_ACCOUNT_PATH: ${FIREBASE_SERVICE_ACCOUNT_PATH:-}
@@ -137,6 +172,7 @@ services:
     container_name: shopnova-ms-customer
     environment:
       <<: *service-env
+      PORT: 8102
 
   cart-service:
     <<: *service
@@ -144,6 +180,7 @@ services:
     container_name: shopnova-ms-cart
     environment:
       <<: *service-env
+      PORT: 8103
 
   category-service:
     <<: *service
@@ -151,6 +188,7 @@ services:
     container_name: shopnova-ms-category
     environment:
       <<: *service-env
+      PORT: 8104
 
   brand-service:
     <<: *service
@@ -158,6 +196,7 @@ services:
     container_name: shopnova-ms-brand
     environment:
       <<: *service-env
+      PORT: 8105
 
   product-service:
     <<: *service
@@ -165,6 +204,7 @@ services:
     container_name: shopnova-ms-product
     environment:
       <<: *service-env
+      PORT: 8106
 
   shop-service:
     <<: *service
@@ -172,6 +212,7 @@ services:
     container_name: shopnova-ms-shop
     environment:
       <<: *service-env
+      PORT: 8107
 
   campaign-service:
     <<: *service
@@ -179,6 +220,7 @@ services:
     container_name: shopnova-ms-campaign
     environment:
       <<: *service-env
+      PORT: 8108
 
   review-service:
     <<: *service
@@ -186,6 +228,7 @@ services:
     container_name: shopnova-ms-review
     environment:
       <<: *service-env
+      PORT: 8109
 
   coupon-service:
     <<: *service
@@ -193,23 +236,17 @@ services:
     container_name: shopnova-ms-coupon
     environment:
       <<: *service-env
+      PORT: 8110
 
   order-service:
     <<: *service
     build: { context: ., args: { MODULE: services/order-service } }
     container_name: shopnova-ms-order
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
-      config-server: { condition: service_healthy }
-      discovery-server: { condition: service_healthy }
     environment:
       <<: *service-env
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      PORT: 8111
+      # Lab 04: false = tạm ngừng Consumer Email demo (message nằm chờ trong Redis Stream)
+      REDIS_DEMO_CONSUMER_ENABLED: ${REDIS_DEMO_CONSUMER_ENABLED:-true}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
       POW_DIFFICULTY: ${POW_DIFFICULTY:-4}
       POW_MIN_DELAY_MS: ${POW_MIN_DELAY_MS:-800}
@@ -221,6 +258,7 @@ services:
     container_name: shopnova-ms-complaint
     environment:
       <<: *service-env
+      PORT: 8112
 
   chat-service:
     <<: *service
@@ -228,6 +266,7 @@ services:
     container_name: shopnova-ms-chat
     environment:
       <<: *service-env
+      PORT: 8113
 
   media-service:
     <<: *service
@@ -235,6 +274,7 @@ services:
     container_name: shopnova-ms-media
     environment:
       <<: *service-env
+      PORT: 8114
       UPLOAD_DIR: /app/uploads
     volumes: [uploads_data:/app/uploads]
 
@@ -242,18 +282,9 @@ services:
     <<: *service
     build: { context: ., args: { MODULE: services/notification-service } }
     container_name: shopnova-ms-notification
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
-      config-server: { condition: service_healthy }
-      discovery-server: { condition: service_healthy }
     environment:
       <<: *service-env
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      PORT: 8115
       SOCKET_PORT: 9092
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:3000,http://localhost:8080,http://localhost:5173}
 
@@ -263,6 +294,7 @@ services:
     container_name: shopnova-ms-assistant
     environment:
       <<: *service-env
+      PORT: 8116
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
       GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-gemini-3.1-flash-lite}
@@ -271,5 +303,4 @@ services:
 volumes:
   pgdata:
   redisdata:
-  rabbitmqdata:
   uploads_data:

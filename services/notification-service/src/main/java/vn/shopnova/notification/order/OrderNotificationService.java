@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import vn.shopnova.common.error.ApiException;
+import vn.shopnova.common.messaging.NonRetryableEventException;
 import vn.shopnova.notification.inbox.NotificationStore;
 import vn.shopnova.notification.messaging.dto.OrderEventMessage;
 import vn.shopnova.notification.socket.RealtimeGateway;
@@ -35,8 +36,8 @@ public class OrderNotificationService {
   static final Set<String> STATUSES = Set.of("pending", "confirmed", "shipping", "delivered", "cancelled");
   public static final String SOCKET_EVENT = "notification:new";
 
-  /** Dữ liệu message sai — không thử lại, chuyển thẳng sang DLQ. */
-  public static class InvalidEventException extends RuntimeException {
+  /** Dữ liệu sự kiện sai — không thử lại, StreamEventConsumer chuyển thẳng sang stream {@code shopnova:events:dead}. */
+  public static class InvalidEventException extends NonRetryableEventException {
     public InvalidEventException(String message) {
       super(message);
     }
@@ -85,7 +86,7 @@ public class OrderNotificationService {
         if (ex.status().value() == HttpStatus.NOT_FOUND.value()) {
           throw new InvalidEventException("Đơn hàng " + event.orderId() + " không tồn tại");
         }
-        throw ex; // 503: order-service tạm lỗi → thử lại
+        throw ex; // 503: order-service tạm lỗi → để pending, StreamEventConsumer thử lại
       }
       String ownerId = order == null ? null : text(order, "userId");
       if (ownerId == null || !ownerId.equals(event.userId().toString())) {

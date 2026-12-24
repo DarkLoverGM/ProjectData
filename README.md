@@ -13,7 +13,7 @@ Next.js (cũng là dự án riêng) dùng được ngay qua gateway
 
 **Công nghệ:** Java 21 · Spring Boot 4.2 (Web MVC, Data JPA, Validation, Actuator) · Spring Cloud 2026.0
 (Netflix Eureka, LoadBalancer, Gateway WebFlux, Config Server) · RestClient · PostgreSQL 17 · Redis 7 (Streams,
-Pub/Sub, cache) · RabbitMQ 4 (Spring AMQP, Lab 04) · Socket.IO · springdoc-openapi · JUnit 5 + Mockito · Docker Compose.
+Pub/Sub, cache; Streams thay RabbitMQ cho Lab 04) · Socket.IO · springdoc-openapi · JUnit 5 + Mockito · Docker Compose.
 
 ## Kiến trúc
 
@@ -89,23 +89,49 @@ Mỗi service có `README.md` riêng.
 | **CQRS-lite / Cache-aside** | Dữ liệu đọc nhiều của service khác (category, brand, shop, coupon) cache trên Redis, xóa khi nhận `*.changed` |
 | **API Composition** | Response lồng dữ liệu nhiều service (vd sản phẩm kèm danh mục, thương hiệu, shop) ghép bằng 1 lời gọi batch / service; trợ lý AI ghép kết quả công cụ từ `/internal/assistant/**` của product, category, brand, shop, campaign, review, coupon, order, cart, complaint |
 
-## Chạy bằng Docker Compose
+## Chạy bằng Docker Compose (1 lệnh cho cả hệ thống)
 
 ```bash
 cd backend-microservices
-# (tuỳ chọn) tạo file .env để ghi đè biến môi trường — KHÔNG commit file .env:
-#   DB_PASSWORD, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, INTERNAL_API_SECRET, GEMINI_API_KEY, CORS_ORIGIN, GATEWAY_PORT...
-docker compose up -d --build      # lần đầu build lâu (16 image)
+cp .env.example .env              # chỉnh nếu cần — KHÔNG commit .env
+docker compose up -d --build      # hạ tầng + 19 module Java + frontend Next.js
+docker compose ps                 # chờ tất cả "healthy" (~2–3 phút)
 ```
 
+- Maven chỉ build **một lần** cho cả reactor (xem `Dockerfile`), mỗi image chỉ copy jar của mình;
+  thư viện Maven nằm trong cache BuildKit nên lần sau build nhanh.
+- Build lại 1 service sau khi sửa code: `docker compose up -d --build order-service`
+- Dừng: `docker compose down` · Xoá cả dữ liệu (DB, Redis) để seed lại từ đầu: `docker compose down -v`
+
+| Thành phần | URL |
+|---|---|
+| Frontend Next.js (`./frontend`) | http://localhost:3001 |
+| API Gateway / Swagger gộp | http://localhost:3000/api · http://localhost:3000/docs |
+| Eureka | http://localhost:8761 |
+| Config Server | http://localhost:8888/product-service/default |
+| PostgreSQL (13 DB) / Redis | `localhost:5433` (social/social) · `localhost:6380` |
+
+Dữ liệu mẫu được nạp tự động khi service khởi động — tài khoản đăng nhập và ID mẫu: [database/README.md](database/README.md).
+Kiểm thử (thay file Excel): [docs/testing/](docs/testing/README.md).
+
+### RAM
+
+Cả hệ thống (22 container) dùng khoảng **5 GB RAM**:
+
+- **JVM:** mỗi JVM chạy với heap 112 MB, JIT C1, SerialGC và `MALLOC_ARENA_MAX=2`, chiếm khoảng 180–300 MB.
+- **Giới hạn cứng `mem_limit`:** 384 MB cho mỗi service. Nếu vượt, chỉ container đó bị kill và restart, máy không bị tràn RAM.
+- **Hạ tầng:** Postgres (`shared_buffers=48MB`), Redis (`maxmemory 96mb`) và frontend (`--max-old-space-size=160`) đều có giới hạn riêng.
+- **Bước build:** Maven chạy 2 luồng với heap 1 GB. Nên build khi stack cũ đã dừng.
+
+Có thể chỉnh trong `.env`:
+
+- `JAVA_HEAP=96m` để giảm RAM thêm, hoặc `JAVA_HEAP=192m` nếu máy dư RAM.
+- `SERVICE_MEM_LIMIT=448m` để nâng giới hạn cứng.
+- `DB_POOL_SIZE` (mặc định 3).
+
+Gateway dùng cổng 3000 giống backend NestJS: tắt backend NestJS trước hoặc đặt `GATEWAY_PORT`.
 Giá trị mặc định trong `docker-compose.yml` / `config-repo/` chỉ là placeholder cho môi trường dev
 (`change-me-...`); khóa thật (Gemini, Firebase, webhook) chỉ truyền qua biến môi trường.
-
-- API: http://localhost:3000/api — Swagger gộp: http://localhost:3000/docs
-- Eureka: http://localhost:8761 — Config Server: http://localhost:8888/product-service/default
-- PostgreSQL `localhost:5433` (13 database), Redis `localhost:6380`.
-- Mỗi service giới hạn heap 192MB để 16 service + hạ tầng chạy vừa máy ~8GB RAM trống.
-- Gateway dùng cổng 3000 giống backend NestJS: tắt backend NestJS trước hoặc đặt `GATEWAY_PORT`.
 
 ## Chạy khi phát triển (không Docker cho service)
 
@@ -119,7 +145,7 @@ java -Xmx256m -jar services/auth-service/target/auth-service-2.0.0-SNAPSHOT.jar 
 # ... các service còn lại
 ```
 
-Thứ tự khởi động (Lab 06): PostgreSQL/Redis (+ RabbitMQ nếu dùng) → config-server → discovery-server →
+Thứ tự khởi động (Lab 06): PostgreSQL/Redis → config-server → discovery-server →
 các service nghiệp vụ → api-gateway. Config Server phải chạy tại thư mục gốc repo (đọc `./config-repo/`),
 hoặc đặt `CONFIG_REPO=file:/đường/dẫn/config-repo/`.
 
@@ -130,14 +156,22 @@ hoặc đặt `CONFIG_REPO=file:/đường/dẫn/config-repo/`.
 | 01 | Các Spring Boot service độc lập, REST API JSON, gọi nhau bằng RestClient | 16 service trong `services/`, mỗi service một module Maven; RestClient dùng chung ở `shared/common-web/.../CommonWebAutoConfiguration.java` + `internal/InternalClient.java` |
 | 02 | Database + Entity + Repository/Service/Controller CRUD | 13 database PostgreSQL (`docker/init-databases.sql`), JPA entity/repository trong từng service; CRUD vd. `services/product-service/.../ProductController.java` |
 | 03 | DTO, Validation, Exception Handling, quy trình nghiệp vụ liên service, CORS | DTO/record + `jakarta.validation`; lỗi tập trung `shared/common-web/.../error/GlobalExceptionHandler.java`; đặt hàng gọi customer/product/coupon/shop qua `services/order-service/.../client/*Client.java`; CORS tập trung ở gateway (`config-repo/api-gateway.yml`) |
-| 04 | Giao tiếp bất đồng bộ (RabbitMQ / @Async) | Xem mục [Lab 04 – RabbitMQ](#lab-04--rabbitmq) bên dưới; ngoài ra sự kiện miền qua Redis Streams + Outbox (`shared/common-messaging`) |
+| 04 | Giao tiếp bất đồng bộ (@Async + Message Broker) | Redis Streams thay cho RabbitMQ — xem mục [Lab 04 – Redis Streams](#lab-04--redis-streams-thay-cho-rabbitmq) bên dưới; sự kiện miền qua Redis Streams + Outbox (`shared/common-messaging`) |
 | 05 | Hoàn thiện giai đoạn 1: kiến trúc, DB riêng, REST API, sync + async, kiểm thử, tài liệu, GitHub | Bảng service/cổng/database ở trên; tài liệu hợp đồng `docs/CONTRACTS.md`; unit test `services/*/src/test/**` (`mvn test`); tác vụ định kỳ `@Scheduled` (vd. `product-service/.../stock/StockReservationCleanup.java`) |
 | 06 | Eureka, Load Balancing, API Gateway, Config Server | Mục [Demo Lab 06](#demo-lab-06) bên dưới |
 
-### Lab 04 – RabbitMQ
+### Lab 04 – Redis Streams (thay cho RabbitMQ)
 
-Chi tiết Exchange / Queue / Routing Key, Producer – Consumer, DTO JSON và cách kiểm thử qua RabbitMQ Management
-được mô tả trong [docs/CONTRACTS.md](docs/CONTRACTS.md).
+| Phần | Ở đâu |
+|---|---|
+| A – `@EnableAsync` / `@Async` | `POST /api/orders/demo/sync` (~6s) và `/async` (~1s) – `services/order-service/.../demo/EmailService.java` |
+| B – Producer/Consumer String | `POST /api/orders/demo/redis` → stream `shopnova:demo:email` → `EmailConsumer` (group `order-service-email`) |
+| C – Message JSON (record DTO) | `POST /api/orders/demo/redis-json` → stream `shopnova:demo:email-json`; sai dữ liệu → `shopnova:demo:email-json:dead` |
+| Tạm dừng Consumer (message nằm chờ) | `POST /api/orders/demo/consumer/stop` · `/start` · `GET /api/orders/demo/consumer` (Admin/Staff), hoặc `REDIS_DEMO_CONSUMER_ENABLED=false` |
+| D – Sự kiện giữa 2 microservice | order-service ghi outbox `order.placed` / `order.status-changed` / `order.cancelled` → `shopnova:events` → notification-service (group `notification-service`) → kiểm tra, chống trùng, gọi `GET /internal/orders/{id}` (RestClient) → lưu Redis → Socket.IO `notification:new`; đọc bằng `GET /api/notifications`. Lỗi dữ liệu → `shopnova:events:dead` |
+
+Stream, consumer group, payload và dead-letter: [docs/CONTRACTS.md](docs/CONTRACTS.md) §8. Xem stream:
+`docker exec shopnova-ms-redis redis-cli XINFO GROUPS shopnova:demo:email`.
 
 ### Demo Lab 06
 
@@ -210,5 +244,5 @@ hoặc giữ bản cache/bản sao cập nhật bằng sự kiện của B.
 **"Sao dùng Redis mà không dùng Kafka/RabbitMQ?"** — Redis Streams có consumer group, ACK, pending list — đủ
 ngữ nghĩa at-least-once cho quy mô đồ án, đồng thời dùng luôn làm cache và Pub/Sub realtime, nhẹ hơn chạy thêm
 một broker. Đổi sang Kafka chỉ phải thay `common-messaging`, code nghiệp vụ không đổi.
-Từ Lab 04, dự án dùng **thêm** RabbitMQ cho luồng order-service → notification-service (thông báo đơn hàng,
-email demo) và demo `@Async`; sự kiện miền giữa các service vẫn đi qua Redis Streams + Outbox. Chi tiết: `docs/CONTRACTS.md` §8.
+Lab 04 cũng dùng Redis Streams thay RabbitMQ: demo Producer/Consumer Email và thông báo đơn hàng
+order-service → notification-service (qua outbox sẵn có). Chi tiết: `docs/CONTRACTS.md` §8.

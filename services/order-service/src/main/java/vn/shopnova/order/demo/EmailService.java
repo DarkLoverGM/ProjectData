@@ -12,7 +12,7 @@ public class EmailService {
   private static final Logger log = LoggerFactory.getLogger(EmailService.class);
   static final long EMAIL_MILLIS = 5000;
 
-  /** Đồng bộ: chạy trên luồng của người gọi (Request Thread hoặc luồng Consumer RabbitMQ). */
+  /** Đồng bộ: chạy trên luồng của người gọi (Request Thread hoặc luồng Consumer Redis Stream). */
   public void sendEmail(String content) throws InterruptedException {
     log.info("Bắt đầu gửi Email: {}", content);
     log.info("Email Thread: {}", Thread.currentThread().getName());

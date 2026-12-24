@@ -3,6 +3,8 @@ package vn.shopnova.common.internal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -20,6 +22,7 @@ import vn.shopnova.common.error.ErrorBodies;
  * client cuối nhận đúng thông báo; mất kết nối / 5xx thành 503.
  */
 public class InternalClient {
+  private static final Logger log = LoggerFactory.getLogger(InternalClient.class);
 
   private final RestClient.Builder builder;
   private final Map<String, RestClient> clients = new java.util.concurrent.ConcurrentHashMap<>();
@@ -77,10 +80,12 @@ public class InternalClient {
       } catch (RestClientResponseException e) {
         throw translate(e);
       } catch (ResourceAccessException e) {
+        log.warn("Gọi {} thất bại (không kết nối được): {}", serviceId, e.getMessage());
         throw ApiException.serviceUnavailable(
             "Dịch vụ " + serviceId + " tạm thời không khả dụng, vui lòng thử lại sau.");
       } catch (IllegalStateException e) {
         // LoadBalancer không tìm thấy instance nào
+        log.warn("Gọi {} thất bại (không có instance khả dụng): {}", serviceId, e.getMessage());
         throw ApiException.serviceUnavailable(
             "Dịch vụ " + serviceId + " tạm thời không khả dụng, vui lòng thử lại sau.");
       }
@@ -90,6 +95,7 @@ public class InternalClient {
     private ApiException translate(RestClientResponseException e) {
       HttpStatusCode code = e.getStatusCode();
       if (code.is5xxServerError()) {
+        log.warn("{} trả lỗi {}", serviceId, code.value());
         return ApiException.serviceUnavailable(
             "Dịch vụ " + serviceId + " gặp lỗi, vui lòng thử lại sau.");
       }

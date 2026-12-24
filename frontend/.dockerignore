@@ -1,0 +1,9 @@
+node_modules
+.next
+stitch_modern_c2c_marketplace_website
+.git
+*.log
+.env.local
+tsconfig.tsbuildinfo
+Dockerfile
+.dockerignore

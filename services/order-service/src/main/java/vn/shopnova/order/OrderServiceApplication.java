@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableScheduling
-@EnableAsync // Lab 04: kích hoạt @Async (EmailService demo, OrderEventProducer)
+@EnableAsync // Lab 04: kích hoạt @Async (EmailService.sendEmailAsync)
 public class OrderServiceApplication {
   public static void main(String[] args) {
     SpringApplication.run(OrderServiceApplication.class, args);

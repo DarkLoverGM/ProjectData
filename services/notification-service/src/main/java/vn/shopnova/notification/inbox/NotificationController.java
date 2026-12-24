@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.shopnova.common.auth.AuthUser;
 import vn.shopnova.common.auth.CurrentUser;
 
-/** Thông báo của user hiện tại (tạo từ sự kiện đơn hàng nhận qua RabbitMQ). */
+/** Thông báo của user hiện tại (tạo từ sự kiện đơn hàng nhận qua Redis Stream shopnova:events). */
 @RestController
 @RequestMapping("/api/notifications")
 public class NotificationController {

@@ -7,6 +7,11 @@ shopnova:
     pow-min-delay-ms: ${POW_MIN_DELAY_MS:800}
     auto-confirm-idle-minutes: ${AUTO_CONFIRM_IDLE_MINUTES:120}
     payment-webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+  # Lab 04: demo Producer/Consumer Email trên Redis Streams (shopnova:demo:email, shopnova:demo:email-json)
+  demo:
+    # false = tạm ngừng Consumer (Producer vẫn gửi, message nằm chờ trong stream); đổi lúc chạy:
+    # POST /api/orders/demo/consumer/stop | start (Admin/Staff)
+    email-consumer-enabled: ${REDIS_DEMO_CONSUMER_ENABLED:true}
 
 spring:
   data:
@@ -14,24 +19,3 @@ spring:
       # BLPOP của hàng đợi checkout chờ tới 2s → timeout lệnh phải lớn hơn
       timeout: 10s
       connect-timeout: 3s
-  # Lab 04: RabbitMQ (demo @Async/Email + phát sự kiện đơn hàng sang notification-service)
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
-    virtual-host: ${RABBITMQ_VHOST:/}
-    # Broker chết thì publish thất bại nhanh thay vì treo 60s
-    connection-timeout: ${RABBITMQ_CONNECTION_TIMEOUT:3s}
-    listener:
-      simple:
-        # false = tạm ngừng Consumer (Producer vẫn gửi, message nằm chờ trong Queue)
-        auto-startup: ${RABBITMQ_LISTENER_AUTO_STARTUP:true}
-        concurrency: 1
-        prefetch: 1
-        # Lỗi xử lý: thử lại 2 lần rồi bỏ (không requeue vô hạn)
-        default-requeue-rejected: false
-        retry:
-          enabled: true
-          max-retries: 2
-          initial-interval: 1s

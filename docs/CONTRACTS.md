@@ -170,6 +170,11 @@ thumbnailUrl, firstImage, isActive, approvalStatus, categoryId, brandId, shopId 
 | `order.placed` | order | `{userId, customerId, reservationId, couponId, orderIds[], orders[{id, orderCode, createdAt, couponId}], totalAmount, earnedPoints, shippingPhone, shippingAddress}` | **customer**: phone/address nếu null, `loyaltyPoints += earnedPoints`. **cart**: xóa giỏ, realtime `cart:updated []`. **product**: reservation → confirmed. **coupon**: redemption → `confirmed`, ghi `orderId/orderCode/orderCreatedAt` (cho `usedOrder` trong kho voucher) |
 | `order.cancelled` | order | `{orderId, userId, couponId, reservationId, items[{productId, quantity}]}` | **product**: `stock += q`, `soldCount -= q`. **coupon**: nếu redemption của `reservationId` gắn với `orderId` này → `released`, `usedCount--` |
 | `order.delivered` | order | `{orderId, userId, shopId, sellerPayout, productIds[]}` | **shop**: `availableBalance += sellerPayout` nếu `shopId` ≠ null |
+| `order.status-changed` | order | `OrderEventMessage {eventId, eventType, orderId, orderCode, userId, shopId, status, paymentStatus, totalAmount, occurredAt}` (ghi outbox ngay sau khi đổi trạng thái đã commit) | **notification**: thông báo cho khách (§8.2). **notification** cũng nghe `order.placed`, `order.cancelled` |
+
+Consumer (`StreamEventConsumer`): consumer group = tên service, ACK khi mọi handler xong; lỗi → pending, thử lại mỗi 15s,
+quá 10 lần → `shopnova:events:dead`. Handler ném `NonRetryableEventException` (dữ liệu sai) → sang `:dead` ngay. Bản ghi dead
+giữ field gốc + `failedGroup`, `originalId`, `error`.
 
 "Đã dùng mã" (`isUsedByMe`, kho voucher `used`, chặn dùng lại) ở coupon-service tính từ `coupon_redemption`
 có status `reserved`/`confirmed` của user (NestJS tính từ đơn chưa hủy — cùng ý nghĩa).
@@ -209,44 +214,69 @@ Hủy đơn → `order.cancelled`. Giao thành công → `order.delivered`.
 - Thay cho khóa ngoại `ON DELETE SET NULL` giữa hai service: khi nhận `category.changed` / `brand.changed` mà service sở hữu
   trả 404 (đã xóa vĩnh viễn), product-service đặt `categoryId` / `brandId` của sản phẩm về null.
 
-## 8. RabbitMQ (Lab 04 – giao tiếp bất đồng bộ)
+## 8. Redis Streams cho Lab 04 (giao tiếp bất đồng bộ, thay RabbitMQ)
 
-Bổ sung **song song** với Redis Streams (§4, không thay thế outbox). Broker: service `rabbitmq` trong `docker-compose.yml`
-(`rabbitmq:4-management`, AMQP `5672`, quản trị `http://localhost:15672` guest/guest). Kết nối cấu hình trong
-`config-repo/order-service.yml` + `config-repo/notification-service.yml` qua biến `RABBITMQ_HOST/PORT/USERNAME/PASSWORD/VHOST`,
-`RABBITMQ_LISTENER_AUTO_STARTUP` (`false` = tạm ngừng Consumer để kiểm thử message chờ trong Queue).
-Message JSON dùng `JacksonJsonMessageConverter` (Jackson 3); consumer suy ra kiểu từ tham số `@RabbitListener`, không phụ thuộc
-header `__TypeId__` (tên class Java của producer).
+Lab 04 dùng **Redis Streams** làm Message Broker (không còn RabbitMQ). Mọi stream nằm trên Redis của hệ thống
+(`redis` trong `docker-compose.yml`, `localhost:6380` từ máy host). Producer = `XADD`, Consumer = `XREADGROUP` theo
+**consumer group**, xử lý xong mới `XACK`. Nhờ consumer group, message gửi lúc Consumer đang tắt vẫn nằm chờ trong
+stream (lag), bật lại thì nhận tiếp; message đã nhận mà chưa ACK nằm trong pending list và được xử lý lại.
+Message lỗi chuyển sang stream `<tên stream>:dead`, đóng vai trò DLQ.
+
+| RabbitMQ (cũ) | Redis Streams (hiện tại) |
+|---|---|
+| Queue | Stream (`XADD` / `XLEN`) |
+| Consumer / `@RabbitListener` | Consumer group + `XREADGROUP` trên luồng riêng |
+| ACK / requeue | `XACK` / pending list (`XPENDING`) |
+| DLX / DLQ | stream `…:dead` (kèm `error`, `originalId`, `failedGroup`) |
+| `RABBITMQ_LISTENER_AUTO_STARTUP=false` | `REDIS_DEMO_CONSUMER_ENABLED=false` hoặc `POST /api/orders/demo/consumer/stop` |
 
 ### 8.1 Demo trong order-service (`/api/orders/demo/**`)
 
-| Phần | Exchange (loại) | Routing key | Queue | Message |
+| Phần | Endpoint | Stream | Field | Message |
 |---|---|---|---|---|
-| B – String | Default Exchange (`""`) | `email.queue` | `email.queue` | `String` |
-| C – JSON | `shopnova.email.exchange` (direct) | `email.order-confirmation` | `email.json.queue` | `OrderEmailMessage {orderCode, customerName, email, totalAmount}` |
+| A – `@Async` | `POST /sync` (~6s), `POST /async` (~1s) | — | — | — |
+| B – String | `POST /redis` (~1s) | `shopnova:demo:email` | `message` | `String` |
+| C – JSON | `POST /redis-json` (~1s, body được `@Valid`) | `shopnova:demo:email-json` | `type=OrderEmailMessage`, `payload` | `OrderEmailMessage {orderCode, customerName, email, totalAmount}` (JSON bằng Jackson của Spring) |
 
-Producer `EmailProducer`, Consumer `EmailConsumer` (cùng order-service, gọi `EmailService` mô phỏng gửi Email 5 giây).
+- Producer `EmailProducer` (XADD, giữ ~1000 message mỗi stream). Consumer `EmailConsumer` (cùng order-service,
+  consumer group `order-service-email`, consumer `email-consumer`) gọi `EmailService` mô phỏng gửi Email 5 giây.
+- JSON sai dữ liệu / không đọc được → `shopnova:demo:email-json:dead`, ACK, không xử lý lại. Lỗi khác thử lại tối đa 3 lần
+  rồi sang `…:dead`.
+- Tạm dừng / chạy lại Consumer (Admin/Staff): `POST /api/orders/demo/consumer/stop`, `POST /api/orders/demo/consumer/start`,
+  xem trạng thái `GET /api/orders/demo/consumer` → `{running, group, <stream>: {length, waiting, pending, dead}}`.
+  Tắt ngay từ lúc khởi động: `REDIS_DEMO_CONSUMER_ENABLED=false` (`shopnova.demo.email-consumer-enabled`).
+  Lệnh stop/start chỉ tác động instance nhận request.
+- Redis lỗi khi gửi → `503 "Redis tạm thời không khả dụng, vui lòng thử lại sau."`.
 
 ### 8.2 Sự kiện đơn hàng order-service → notification-service
+
+Dùng lại hạ tầng sự kiện miền ở §4 (transactional outbox + stream `shopnova:events`), không cần producer riêng.
 
 | Thành phần | Giá trị |
 |---|---|
 | Nghiệp vụ | Thông báo đơn hàng cho khách: đặt hàng thành công, đổi trạng thái (xác nhận / đang giao / đã giao / thanh toán), hủy đơn |
-| Producer | order-service `OrderEventProducer` (`@Async`, gọi sau khi transaction commit; broker lỗi chỉ ghi log) |
-| Consumer | notification-service `OrderEventConsumer` → `OrderNotificationService` |
-| Exchange | `shopnova.order.exchange` (topic, durable) |
-| Routing key | `order.placed` (tạo đơn, mỗi đơn con 1 message) · `order.status-changed` (`updateStatus`, shipper nhận/giao, webhook thanh toán, auto-confirm) · `order.cancelled` |
-| Queue / Binding | `notification.order.queue` (durable) ← binding `order.#` |
-| Dead letter | queue có `x-dead-letter-exchange=shopnova.order.dlx`, `x-dead-letter-routing-key=notification.order.dead` → `notification.order.dlq` |
-| Message DTO | `OrderEventMessage {eventId: UUID, eventType, orderId, orderCode, userId, shopId, status, paymentStatus, totalAmount, occurredAt}` |
+| Producer | order-service ghi outbox: `order.placed`, `order.cancelled` (cùng transaction, đã có ở §4) và `order.status-changed` (ghi ngay sau khi `updateStatus`, shipper nhận/giao, webhook thanh toán, auto-confirm đã commit). `OutboxRelay` đẩy lên `shopnova:events` |
+| Stream / consumer group | `shopnova:events` / `notification-service` (`StreamEventConsumer` của common-messaging). Group tạo lần đầu bắt đầu từ `$` (`shopnova.messaging.new-group-offset`) để không tạo thông báo cho đơn cũ |
+| Consumer | `OrderEventHandler` → `OrderNotificationService` |
+| Payload `order.status-changed` | `OrderEventMessage {eventId: UUID, eventType, orderId, orderCode, userId, shopId, status, paymentStatus, totalAmount, occurredAt}` |
+| Chuẩn hóa | `order.placed` → mỗi đơn con trong `orders[]` một message (`eventId` = UUID v3 từ id sự kiện + `orderId`, `status=pending`); `order.cancelled` → `{orderId, userId, status=cancelled}` |
+| Dead letter | `shopnova:events:dead` (field gốc + `failedGroup=notification-service`, `originalId`, `error`) |
 | Kết quả | Thông báo lưu vào Redis `shopnova:notifications:{userId}` (list, 50 mới nhất) + `:unread`; đẩy Socket.IO `notification:new` vào phòng `user:{userId}`; đọc bằng `GET /api/notifications`, `PATCH /api/notifications/read-all` (notification-service) |
+| Kiểm thử thủ công | `POST /api/orders/demo/order-event` (Admin/Staff): ghi một `OrderEventMessage` bất kỳ vào outbox với loại `order.status-changed` (chỉ notification-service nghe, nên dữ liệu thử không lọt vào handler `order.placed` / `order.cancelled` của service khác) |
 
 Xử lý ở consumer:
-1. Kiểm tra dữ liệu (`eventId`, `eventType` hợp lệ, `orderId`, `userId`, `status` ∈ enum, `totalAmount ≥ 0`); sai → reject không requeue → DLQ.
+1. Kiểm tra dữ liệu (`eventId`, `eventType` hợp lệ, `orderId`, `userId`, `status` ∈ enum, `totalAmount ≥ 0`); sai → `InvalidEventException`
+   (là `NonRetryableEventException`) → chuyển ngay sang `shopnova:events:dead`, ACK.
 2. Chống trùng: `SET shopnova:notifications:processed:{eventId} NX EX 7d`; trùng → bỏ qua (vẫn ACK).
-3. **RestClient (đồng bộ)** `GET /internal/orders/{orderId}` của order-service: 404 hoặc `userId` không khớp chủ đơn → DLQ;
-   503 → ném lỗi, Spring AMQP thử lại 2 lần (2s, 4s) rồi chuyển DLQ. Trạng thái trong thông báo lấy từ order-service (nguồn sự thật).
+3. **RestClient (đồng bộ)** `GET /internal/orders/{orderId}` của order-service: 404 hoặc `userId` không khớp chủ đơn → dead;
+   503 → ném lỗi, sự kiện nằm pending, `StreamEventConsumer` thử lại mỗi 15s, quá 10 lần thì sang dead.
+   Trạng thái trong thông báo lấy từ order-service (nguồn sự thật).
 4. Lưu thông báo + emit realtime.
 
-Exchange/Queue/Binding được khai báo giống hệt ở **cả hai** service nên bên nào khởi động trước cũng được và message không mất
-khi Consumer đang tắt. Đây là kênh "best effort" (không qua outbox): nếu RabbitMQ chết đúng lúc phát, sự kiện chỉ bị ghi log.
+Xem stream bằng `redis-cli` (trong container `shopnova-ms-redis`):
+
+```bash
+docker exec shopnova-ms-redis redis-cli XINFO GROUPS shopnova:demo:email        # lag / pending của group
+docker exec shopnova-ms-redis redis-cli XRANGE shopnova:demo:email-json:dead - +
+docker exec shopnova-ms-redis redis-cli XREVRANGE shopnova:events:dead + - COUNT 5
+```

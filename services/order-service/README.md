@@ -87,7 +87,7 @@ Realtime: `order:new` (admins), `order:updated` (admins + chủ đơn), `queue:s
 
 `shopnova:cache:couponSummary::<couponId>` — JSON coupon cho `order.coupon` (TTL 10 phút, không cần xóa chủ động).
 
-## Lab 04 – @Async + RabbitMQ (docs/CONTRACTS.md §8)
+## Lab 04 – @Async + Redis Streams (thay RabbitMQ, docs/CONTRACTS.md §8)
 
 `@EnableAsync` ở `OrderServiceApplication`. Endpoint demo (qua gateway `http://localhost:3000` hoặc trực tiếp `:8111`):
 
@@ -95,21 +95,26 @@ Realtime: `order:new` (admins), `order:updated` (admins + chủ đơn), `queue:s
 |---|---|---|
 | `POST /api/orders/demo/sync` | xử lý đơn 1s + gửi Email 5s cùng Request Thread | ~6s |
 | `POST /api/orders/demo/async` | Email chạy `@Async` trên luồng khác | ~1s |
-| `POST /api/orders/demo/rabbit` | gửi message String vào `email.queue`, `EmailConsumer` gửi Email | ~1s |
-| `POST /api/orders/demo/rabbit-json` body `{orderCode, customerName, email, totalAmount}` | JSON record qua `shopnova.email.exchange` → `email.json.queue` | ~1s |
-| `POST /api/orders/demo/order-event` (Admin/Staff) body `OrderEventMessage` | đẩy thẳng 1 sự kiện vào `shopnova.order.exchange` để thử consumer với dữ liệu hợp lệ/sai | — |
+| `POST /api/orders/demo/redis` | XADD message String vào stream `shopnova:demo:email`, `EmailConsumer` gửi Email | ~1s |
+| `POST /api/orders/demo/redis-json` body `{orderCode, customerName, email, totalAmount}` | JSON record vào stream `shopnova:demo:email-json` (sai dữ liệu → `…:dead`) | ~1s |
+| `GET /api/orders/demo/consumer` (Admin/Staff) | Consumer có chạy không; mỗi stream: `length`, `waiting` (chưa giao), `pending` (đã giao chưa ACK), `dead` | — |
+| `POST /api/orders/demo/consumer/stop` · `/start` (Admin/Staff) | tạm dừng / chạy lại Consumer: message gửi lúc dừng nằm chờ trong stream, chạy lại thì được xử lý | — |
+| `POST /api/orders/demo/order-event` (Admin/Staff) body `OrderEventMessage` | ghi thẳng 1 sự kiện `order.status-changed` vào outbox → `shopnova:events` để thử consumer của notification-service với dữ liệu hợp lệ/sai | — |
 
-Nghiệp vụ thật: sau khi tạo / đổi trạng thái / hủy đơn, `OrderEventProducer` (`@Async`) phát `order.placed` /
-`order.status-changed` / `order.cancelled` lên `shopnova.order.exchange` cho notification-service (bên cạnh outbox Redis Streams).
-Code: `config/RabbitMQConfig`, `messaging/*`, `messaging/dto/*`, `demo/*`.
+Consumer group của demo: `order-service-email` (consumer `email-consumer`). Nghiệp vụ thật: tạo đơn / hủy đơn đã ghi outbox
+`order.placed` / `order.cancelled`; sau mỗi lần đổi trạng thái (`updateStatus`, shipper nhận/giao, webhook thanh toán,
+auto-confirm) ghi thêm outbox `order.status-changed`. notification-service nghe 3 sự kiện này trên `shopnova:events`.
+Code: `messaging/*` (`DemoStreams`, `EmailProducer`, `EmailConsumer`), `messaging/dto/*`, `demo/*`, `OrderService.publishStatusChanged`.
 
 ## Cấu hình (`config-repo/order-service.yml`)
 
 `POW_DIFFICULTY` (4), `POW_MIN_DELAY_MS` (800), `AUTO_CONFIRM_IDLE_MINUTES` (120, job chạy mỗi phút),
-`PAYMENT_WEBHOOK_SECRET` (rỗng = không kiểm tra `x-webhook-secret`), RabbitMQ: `RABBITMQ_HOST` (localhost), `RABBITMQ_PORT` (5672),
-`RABBITMQ_USERNAME`/`RABBITMQ_PASSWORD` (guest), `RABBITMQ_LISTENER_AUTO_STARTUP` (true).
+`PAYMENT_WEBHOOK_SECRET` (rỗng = không kiểm tra `x-webhook-secret`), `REDIS_DEMO_CONSUMER_ENABLED` (true; false = Consumer
+Email demo không tự chạy khi khởi động).
 
 ## Test
 `AssistantOrderServiceTest` (tóm tắt đơn cho trợ lý). 
 `OrderPricingTest`, `PowChallengeTest` (từ v1), `OrderSagaTest` (thứ tự bước saga, bù trừ coupon/stock, payload sự kiện v2).
-`RabbitMessagingTest` (Lab 04: JSON Message Converter record ↔ JSON, routing key của Producer, broker chết không làm hỏng nghiệp vụ).
+`RedisMessagingTest` (Lab 04: Producer XADD đúng stream/field, record ↔ JSON, Consumer ACK / giữ pending khi bị ngắt /
+chuyển `…:dead` khi sai dữ liệu hoặc lỗi 3 lần). `OrderSagaTest` cũng kiểm tra outbox `order.status-changed` và lỗi ghi outbox
+không làm hỏng thao tác đổi trạng thái.

@@ -23,6 +23,7 @@ import tools.jackson.databind.ObjectMapper;
  * Đọc Redis Stream sự kiện miền theo consumer group = tên service, giao cho các
  * {@link DomainEventHandler}. Đảm bảo at-least-once: chỉ ACK khi mọi handler chạy xong;
  * lỗi thì để pending và thử lại; quá {@value #MAX_ATTEMPTS} lần thì chuyển sang stream "dead".
+ * Handler ném {@link NonRetryableEventException} (dữ liệu sai) thì chuyển sang "dead" ngay.
  * Nếu service có DB, mỗi handler chạy trong transaction kèm bản ghi processed_event để chống trùng.
  */
 public class StreamEventConsumer implements SmartLifecycle {
@@ -89,7 +90,7 @@ public class StreamEventConsumer implements SmartLifecycle {
         redis.opsForStream()
             .add(StreamRecords.newRecord().in(props.stream()).ofMap(Map.of("type", "__init__")));
       }
-      redis.opsForStream().createGroup(props.stream(), ReadOffset.from("0"), group);
+      redis.opsForStream().createGroup(props.stream(), ReadOffset.from(props.newGroupOffset()), group);
     } catch (RedisSystemException e) {
       if (e.getMessage() == null || !e.getMessage().contains("BUSYGROUP")) {
         if (e.getCause() == null || e.getCause().getMessage() == null
@@ -138,7 +139,7 @@ public class StreamEventConsumer implements SmartLifecycle {
     }
   }
 
-  private void process(MapRecord<String, Object, Object> record) {
+  void process(MapRecord<String, Object, Object> record) {
     Map<Object, Object> f = record.getValue();
     String type = str(f.get("type"));
     String recordId = record.getId().getValue();
@@ -165,11 +166,18 @@ public class StreamEventConsumer implements SmartLifecycle {
     }
 
     boolean allOk = true;
+    String lastError = null;
     for (DomainEventHandler h : targets) {
       try {
         runHandler(h, event);
+      } catch (NonRetryableEventException e) {
+        log.error("Sự kiện {} ({}) không hợp lệ với {}, chuyển sang {}: {}", event.type(), event.id(),
+            h.getClass().getSimpleName(), props.deadStream(), e.getMessage());
+        deadLetter(recordId, f, e.getMessage());
+        return;
       } catch (Exception e) {
         allOk = false;
+        lastError = e.getMessage();
         log.warn("Xử lý sự kiện {} ({}) bằng {} lỗi: {}", event.type(), event.id(),
             h.getClass().getSimpleName(), e.getMessage());
       }
@@ -181,14 +189,21 @@ public class StreamEventConsumer implements SmartLifecycle {
     }
     int n = attempts.merge(recordId, 1, Integer::sum);
     if (n >= MAX_ATTEMPTS) {
-      log.error("Sự kiện {} ({}) lỗi {} lần, chuyển sang {}:dead", event.type(), event.id(), n, props.stream());
-      Map<String, String> copy = new java.util.LinkedHashMap<>();
-      f.forEach((k, v) -> copy.put(str(k), str(v)));
-      copy.put("failedGroup", group);
-      redis.opsForStream().add(StreamRecords.newRecord().in(props.stream() + ":dead").ofMap(copy));
-      attempts.remove(recordId);
-      ack(recordId);
+      log.error("Sự kiện {} ({}) lỗi {} lần, chuyển sang {}", event.type(), event.id(), n, props.deadStream());
+      deadLetter(recordId, f, lastError);
     }
+  }
+
+  /** Chép bản ghi sang stream dead (kèm group lỗi + lý do) rồi ACK để không giao lại. */
+  private void deadLetter(String recordId, Map<Object, Object> fields, String error) {
+    Map<String, String> copy = new java.util.LinkedHashMap<>();
+    fields.forEach((k, v) -> copy.put(str(k), str(v)));
+    copy.put("failedGroup", group);
+    copy.put("originalId", recordId);
+    if (error != null) copy.put("error", error);
+    redis.opsForStream().add(StreamRecords.newRecord().in(props.deadStream()).ofMap(copy));
+    attempts.remove(recordId);
+    ack(recordId);
   }
 
   private void runHandler(DomainEventHandler h, DomainEvent event) throws Exception {

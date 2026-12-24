@@ -11,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Hộp thư thông báo của từng user trên Redis (notification-service không có database):
  * list {@code shopnova:notifications:{userId}} (mới nhất trước, giữ 50 cái) + bộ đếm chưa đọc.
- * Kèm khóa chống xử lý trùng sự kiện RabbitMQ theo {@code eventId}.
+ * Kèm khóa chống xử lý trùng sự kiện đơn hàng theo {@code eventId}.
  */
 @Component
 public class NotificationStore {

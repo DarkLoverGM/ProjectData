@@ -42,7 +42,7 @@ import vn.shopnova.order.client.CustomerClient;
 import vn.shopnova.order.client.ProductClient;
 import vn.shopnova.order.client.ProductSnapshot;
 import vn.shopnova.order.client.ShopClient;
-import vn.shopnova.order.messaging.OrderEventProducer;
+import vn.shopnova.order.messaging.dto.OrderEventMessage;
 import vn.shopnova.order.order.OrderAssembler.Rel;
 import vn.shopnova.order.order.OrderDtos.ConfirmDeliveryDto;
 import vn.shopnova.order.order.OrderDtos.CreateOrderDto;
@@ -77,14 +77,13 @@ public class OrderService {
   private final CouponClient coupons;
   private final OutboxEventPublisher outbox;
   private final RealtimePublisher realtime;
-  private final OrderEventProducer rabbitEvents;
   private final ObjectMapper mapper;
   private final TransactionTemplate tx;
   private final SecureRandom random = new SecureRandom();
 
   public OrderService(OrderRepository orders, OrderDetailRepository details, OrderAssembler assembler,
       CustomerClient customers, ProductClient products, ShopClient shops, CouponClient coupons,
-      OutboxEventPublisher outbox, RealtimePublisher realtime, OrderEventProducer rabbitEvents,
+      OutboxEventPublisher outbox, RealtimePublisher realtime,
       ObjectMapper mapper, PlatformTransactionManager txm) {
     this.orders = orders;
     this.details = details;
@@ -95,7 +94,6 @@ public class OrderService {
     this.coupons = coupons;
     this.outbox = outbox;
     this.realtime = realtime;
-    this.rabbitEvents = rabbitEvents;
     this.mapper = mapper;
     this.tx = new TransactionTemplate(txm);
   }
@@ -182,7 +180,6 @@ public class OrderService {
     List<OrderView> views = assembler.many(placed.orders(), Rel.ALL, Map.of(customerId, patchedCustomer));
     for (OrderView v : views) {
       realtime.toAdmins("order:new", v);
-      rabbitEvents.orderPlaced(v); // Lab 04: RabbitMQ → notification-service
     }
     return withSplit(views, false);
   }
@@ -400,9 +397,7 @@ public class OrderService {
       payload.put("items", items);
       outbox.publish("order.cancelled", payload);
     });
-    OrderView cancelled = findOne(id, userId, role);
-    rabbitEvents.orderCancelled(cancelled); // Lab 04: RabbitMQ → notification-service
-    return cancelled;
+    return findOne(id, userId, role);
   }
 
   public OrderView updateStatus(UUID id, UpdateOrderStatusDto dto) {
@@ -552,7 +547,23 @@ public class OrderService {
   private void emit(OrderView v) {
     realtime.toAdmins("order:updated", v);
     if (v.userId != null) realtime.toUser(v.userId.toString(), "order:updated", v);
-    rabbitEvents.statusChanged(v); // Lab 04: RabbitMQ → notification-service
+    publishStatusChanged(v);
+  }
+
+  /**
+   * Lab 04 (Redis Streams thay RabbitMQ): ghi outbox {@code order.status-changed} ngay sau khi thay đổi đã
+   * commit; relay đẩy lên {@code shopnova:events}, notification-service tạo thông báo cho khách.
+   * Đặt hàng / hủy đơn đã có {@code order.placed} / {@code order.cancelled} trong cùng transaction.
+   * Ghi outbox lỗi chỉ ghi log, không làm hỏng thao tác chính (đã commit).
+   */
+  private void publishStatusChanged(OrderView v) {
+    if (v == null || v.id == null) return;
+    try {
+      OrderEventMessage event = OrderEventMessage.of(OrderEventMessage.STATUS_CHANGED, v);
+      tx.executeWithoutResult(s -> outbox.publish(OrderEventMessage.STATUS_CHANGED, event));
+    } catch (RuntimeException e) {
+      log.warn("Không ghi được sự kiện order.status-changed của đơn {}: {}", v.orderCode, e.getMessage());
+    }
   }
 
   // ============================== API nội bộ ==============================

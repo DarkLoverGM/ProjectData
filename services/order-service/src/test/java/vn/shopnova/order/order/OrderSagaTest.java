@@ -33,7 +33,7 @@ import vn.shopnova.order.client.CustomerClient;
 import vn.shopnova.order.client.ProductClient;
 import vn.shopnova.order.client.ProductSnapshot;
 import vn.shopnova.order.client.ShopClient;
-import vn.shopnova.order.messaging.OrderEventProducer;
+import vn.shopnova.order.messaging.dto.OrderEventMessage;
 import vn.shopnova.order.order.OrderDtos.CreateOrderDto;
 import vn.shopnova.order.order.OrderDtos.OrderItemDto;
 
@@ -67,7 +67,7 @@ class OrderSagaTest {
     PlatformTransactionManager txm = mock(PlatformTransactionManager.class);
     when(txm.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
     service = new OrderService(orders, details, assembler, customers, products, mock(ShopClient.class), coupons,
-        outbox, mock(RealtimePublisher.class), mock(OrderEventProducer.class), mapper, txm);
+        outbox, mock(RealtimePublisher.class), mapper, txm);
 
     ObjectNode customer = mapper.createObjectNode();
     customer.put("id", customerId.toString());
@@ -193,5 +193,50 @@ class OrderSagaTest {
     verify(outbox).publish(eq("order.cancelled"), payload.capture());
     assertThat(payload.getValue()).containsEntry("orderId", orderId).containsEntry("couponId", couponId)
         .containsEntry("reservationId", reservationId).containsKey("items");
+  }
+
+  @Test
+  void updateStatusPublishesStatusChangedForNotificationService() {
+    UUID orderId = UUID.randomUUID();
+    OrderEntity o = new OrderEntity();
+    org.springframework.test.util.ReflectionTestUtils.setField(o, "id", orderId);
+    o.setUserId(userId);
+    o.setStatus(OrderEnums.OrderStatus.pending);
+    o.setPaymentStatus(OrderEnums.PaymentStatus.unpaid);
+    when(orders.findById(orderId)).thenReturn(java.util.Optional.of(o));
+    OrderView view = new OrderView();
+    view.id = orderId;
+    view.orderCode = "ORD-1";
+    view.userId = userId;
+    view.status = OrderEnums.OrderStatus.confirmed;
+    view.paymentStatus = OrderEnums.PaymentStatus.unpaid;
+    view.totalAmount = BigDecimal.TEN;
+    when(assembler.one(any(), any())).thenReturn(view);
+
+    service.updateStatus(orderId, new OrderDtos.UpdateOrderStatusDto("confirmed", null));
+
+    ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
+    verify(outbox).publish(eq("order.status-changed"), payload.capture());
+    OrderEventMessage event = (OrderEventMessage) payload.getValue();
+    assertThat(event.eventId()).isNotNull();
+    assertThat(event.eventType()).isEqualTo("order.status-changed");
+    assertThat(event.orderId()).isEqualTo(orderId);
+    assertThat(event.userId()).isEqualTo(userId);
+    assertThat(event.status()).isEqualTo("confirmed");
+    assertThat(event.paymentStatus()).isEqualTo("unpaid");
+  }
+
+  @Test
+  void statusChangedOutboxFailureDoesNotBreakUpdate() {
+    UUID orderId = UUID.randomUUID();
+    OrderEntity o = new OrderEntity();
+    org.springframework.test.util.ReflectionTestUtils.setField(o, "id", orderId);
+    when(orders.findById(orderId)).thenReturn(java.util.Optional.of(o));
+    OrderView view = new OrderView();
+    view.id = orderId;
+    when(assembler.one(any(), any())).thenReturn(view);
+    doThrow(new RuntimeException("db down")).when(outbox).publish(eq("order.status-changed"), any());
+
+    assertThat(service.updateStatus(orderId, new OrderDtos.UpdateOrderStatusDto("shipping", null))).isSameAs(view);
   }
 }

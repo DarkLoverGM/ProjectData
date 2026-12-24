@@ -1,0 +1,24 @@
+# Context build của các service Java: chỉ cần pom.xml + shared/ + infrastructure/ + services/
+.git
+**/.git
+target/
+**/target/
+*.pdf
+*.docx
+*.xlsx
+frontend
+postman
+docs
+uploads/*
+config-repo
+database
+.env
+.env.*
+.idea
+.vscode
+**/*.iml
+**/*.log
+*.md
+**/*.md
+# tài nguyên runtime dạng .md (vd system prompt của assistant-service) vẫn phải vào jar
+!**/src/main/resources/**/*.md

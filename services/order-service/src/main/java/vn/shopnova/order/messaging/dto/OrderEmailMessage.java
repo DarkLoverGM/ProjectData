@@ -1,5 +1,6 @@
 package vn.shopnova.order.messaging.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,7 +15,8 @@ public record OrderEmailMessage(
     @NotNull(message = "totalAmount không được để trống") @Positive(message = "totalAmount phải lớn hơn 0")
         BigDecimal totalAmount) {
 
-  /** Kiểm tra lại ở phía Consumer (message có thể do client khác gửi thẳng vào queue). */
+  /** Kiểm tra lại ở phía Consumer (message có thể do client khác XADD thẳng vào stream). */
+  @JsonIgnore
   public boolean isValid() {
     return orderCode != null && !orderCode.isBlank()
         && customerName != null && !customerName.isBlank()
