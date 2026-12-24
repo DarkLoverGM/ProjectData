@@ -1,0 +1,86 @@
+# API Gateway: điểm vào duy nhất (thay backend NestJS ở cổng 3000).
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          x-forwarded:
+            enabled: true
+          # Chỉ gắn/tin X-Forwarded-* khi request đến từ proxy tin cậy (localhost, mạng Docker, nginx nội bộ)
+          trusted-proxies: ${TRUSTED_PROXIES:(127\.0\.0\.1|0:0:0:0:0:0:0:1|::1|10\..*|172\.(1[6-9]|2[0-9]|3[01])\..*|192\.168\..*)}
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origin-patterns: ${CORS_ORIGIN:http://localhost:3001,http://localhost:3000,http://localhost:8080,http://localhost:5173}
+                allowed-methods: "*"
+                allowed-headers: "*"
+                exposed-headers: Retry-After
+                allow-credentials: true
+                max-age: 3600
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+          # Thứ tự quan trọng: route cụ thể (giỏ hàng, bình luận) phải đứng TRƯỚC route tổng quát.
+          routes:
+            - { id: cart, uri: lb://cart-service, predicates: [ "Path=/api/customers/me/cart,/api/customers/me/cart/**" ] }
+            - { id: review-by-product, uri: lb://review-service, predicates: [ "Path=/api/products/{productId}/comments" ] }
+            - { id: review, uri: lb://review-service, predicates: [ "Path=/api/comments/**" ] }
+            - { id: auth, uri: lb://auth-service, predicates: [ "Path=/api/auth/**,/api/users/**" ] }
+            - { id: customer, uri: lb://customer-service, predicates: [ "Path=/api/customers/**" ] }
+            - { id: category, uri: lb://category-service, predicates: [ "Path=/api/categories/**" ] }
+            - { id: brand, uri: lb://brand-service, predicates: [ "Path=/api/brands/**" ] }
+            - { id: product, uri: lb://product-service, predicates: [ "Path=/api/products/**" ] }
+            - { id: shop, uri: lb://shop-service, predicates: [ "Path=/api/shops/**" ] }
+            - { id: campaign, uri: lb://campaign-service, predicates: [ "Path=/api/campaigns/**" ] }
+            - { id: coupon, uri: lb://coupon-service, predicates: [ "Path=/api/coupons/**" ] }
+            - { id: order, uri: lb://order-service, predicates: [ "Path=/api/orders/**" ] }
+            - { id: complaint, uri: lb://complaint-service, predicates: [ "Path=/api/complaints/**" ] }
+            - { id: chat, uri: lb://chat-service, predicates: [ "Path=/api/chat/**" ] }
+            - { id: media, uri: lb://media-service, predicates: [ "Path=/api/uploads/**,/uploads/**" ] }
+            - { id: assistant, uri: lb://assistant-service, predicates: [ "Path=/api/assistant/**" ] }
+            - { id: notifications, uri: lb://notification-service, predicates: [ "Path=/api/notifications/**" ] }
+            - { id: notification, uri: "${NOTIFICATION_SOCKET_URL:http://localhost:9092}", predicates: [ "Path=/socket.io/**" ] }
+            # Tài liệu OpenAPI của từng service, gom vào Swagger UI /docs
+            - { id: docs-auth, uri: "lb://auth-service", predicates: [ "Path=/docs-api/auth" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-customer, uri: "lb://customer-service", predicates: [ "Path=/docs-api/customer" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-cart, uri: "lb://cart-service", predicates: [ "Path=/docs-api/cart" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-category, uri: "lb://category-service", predicates: [ "Path=/docs-api/category" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-brand, uri: "lb://brand-service", predicates: [ "Path=/docs-api/brand" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-product, uri: "lb://product-service", predicates: [ "Path=/docs-api/product" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-shop, uri: "lb://shop-service", predicates: [ "Path=/docs-api/shop" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-campaign, uri: "lb://campaign-service", predicates: [ "Path=/docs-api/campaign" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-review, uri: "lb://review-service", predicates: [ "Path=/docs-api/review" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-coupon, uri: "lb://coupon-service", predicates: [ "Path=/docs-api/coupon" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-order, uri: "lb://order-service", predicates: [ "Path=/docs-api/order" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-complaint, uri: "lb://complaint-service", predicates: [ "Path=/docs-api/complaint" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-chat, uri: "lb://chat-service", predicates: [ "Path=/docs-api/chat" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-media, uri: "lb://media-service", predicates: [ "Path=/docs-api/media" ], filters: [ "SetPath=/v3/api-docs" ] }
+            - { id: docs-assistant, uri: "lb://assistant-service", predicates: [ "Path=/docs-api/assistant" ], filters: [ "SetPath=/v3/api-docs" ] }
+            # /internal/** KHÔNG có route: API nội bộ không lộ ra ngoài.
+
+springdoc:
+  api-docs:
+    path: /docs-api/gateway
+  swagger-ui:
+    path: /docs
+    urls:
+      - { name: auth-service, url: /docs-api/auth }
+      - { name: customer-service, url: /docs-api/customer }
+      - { name: cart-service, url: /docs-api/cart }
+      - { name: category-service, url: /docs-api/category }
+      - { name: brand-service, url: /docs-api/brand }
+      - { name: product-service, url: /docs-api/product }
+      - { name: shop-service, url: /docs-api/shop }
+      - { name: campaign-service, url: /docs-api/campaign }
+      - { name: review-service, url: /docs-api/review }
+      - { name: coupon-service, url: /docs-api/coupon }
+      - { name: order-service, url: /docs-api/order }
+      - { name: complaint-service, url: /docs-api/complaint }
+      - { name: chat-service, url: /docs-api/chat }
+      - { name: media-service, url: /docs-api/media }
+      - { name: assistant-service, url: /docs-api/assistant }
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,refresh

@@ -1,0 +1,4 @@
+# review-service: Đánh giá sao & bình luận nhiều cấp
+# Bảng: comment
+shopnova:
+  db-name: ${DB_NAME:review_db}

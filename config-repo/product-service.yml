@@ -1,0 +1,14 @@
+# product-service: Sản phẩm, thông số, tìm kiếm/lọc, tồn kho + đặt chỗ tồn kho cho saga
+# Bảng: products, stock_reservation, stock_reservation_item
+shopnova:
+  db-name: ${DB_NAME:product_db}
+
+product:
+  stock:
+    # Chu kỳ dọn reservation còn "reserved" quá 15 phút (order-service chết giữa saga)
+    cleanup-interval-ms: ${STOCK_CLEANUP_INTERVAL_MS:60000}
+
+# Lab 06 – cấu hình quản lý tập trung: GET /api/products/message trả về giá trị này.
+# Sửa rồi gọi POST http://localhost:8106/actuator/refresh (hoặc khởi động lại) để thấy thay đổi.
+app:
+  message: "Welcome to Product Service (từ Config Server)"

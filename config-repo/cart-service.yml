@@ -1,0 +1,4 @@
+# cart-service: Giỏ hàng đồng bộ trên server
+# Bảng: cart_item
+shopnova:
+  db-name: ${DB_NAME:cart_db}

@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:8110}
+
+spring:
+  application:
+    name: coupon-service
+  # Cấu hình còn lại lấy từ Config Server: config-repo/application.yml + config-repo/coupon-service.yml
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

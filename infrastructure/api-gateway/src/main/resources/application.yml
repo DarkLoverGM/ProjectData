@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:3000}
+
+spring:
+  application:
+    name: api-gateway
+  # Toàn bộ route / CORS / Swagger nằm ở config-repo/api-gateway.yml (Config Server)
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

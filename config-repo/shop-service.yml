@@ -1,0 +1,4 @@
+# shop-service: Gian hàng C2C, duyệt shop, điểm phạt, ví người bán
+# Bảng: shop
+shopnova:
+  db-name: ${DB_NAME:shop_db}

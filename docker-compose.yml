@@ -1,0 +1,275 @@
+# ShopNova – Microservices v2: database-per-service, chia theo từng nhóm bảng.
+# Chạy: cp .env.example .env && docker compose up -d --build
+# Gateway ở cổng 3000 (trùng backend NestJS): tắt backend NestJS trước, hoặc đặt GATEWAY_PORT khác.
+
+x-service-env: &service-env
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://discovery-server:8761/eureka
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USERNAME: ${DB_USERNAME:-social}
+  DB_PASSWORD: ${DB_PASSWORD:-social}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-access-secret-at-least-32-bytes}
+  JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+  INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-change-me-internal-secret}
+  # 16 service trên 1 máy: giới hạn heap để vừa RAM (~300MB/service)
+  JAVA_OPTS: -Xmx192m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    config-server: { condition: service_healthy }
+    discovery-server: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: shopnova-ms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-social}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-social}
+      POSTGRES_DB: postgres
+    ports: ['5433:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-social} -d product_db']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: shopnova-ms-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['6380:6379']
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Lab 04: Message Broker cho giao tiếp bất đồng bộ (order-service → notification-service)
+  # Quản trị: http://localhost:15672 (guest/guest)
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: shopnova-ms-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports: ['5672:5672', '15672:15672']
+    volumes: [rabbitmqdata:/var/lib/rabbitmq]
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  config-server:
+    build: { context: ., args: { MODULE: infrastructure/config-server } }
+    container_name: shopnova-ms-config
+    restart: unless-stopped
+    environment:
+      CONFIG_REPO: file:/config-repo/
+      JAVA_OPTS: -Xmx128m -XX:+UseSerialGC
+    volumes: ['./config-repo:/config-repo:ro']
+    ports: ['8888:8888']
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/localhost/8888"']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  discovery-server:
+    build: { context: ., args: { MODULE: infrastructure/discovery-server } }
+    container_name: shopnova-ms-discovery
+    restart: unless-stopped
+    environment:
+      EUREKA_HOSTNAME: discovery-server
+      JAVA_OPTS: -Xmx160m -XX:+UseSerialGC
+    ports: ['8761:8761']
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/localhost/8761"']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api-gateway:
+    build: { context: ., args: { MODULE: infrastructure/api-gateway } }
+    container_name: shopnova-ms-gateway
+    restart: unless-stopped
+    depends_on:
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:3000,http://localhost:8080,http://localhost:5173}
+      NOTIFICATION_SOCKET_URL: http://notification-service:9092
+      JAVA_OPTS: -Xmx192m -XX:+UseSerialGC
+    ports: ['${GATEWAY_PORT:-3000}:3000']
+
+  auth-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/auth-service } }
+    container_name: shopnova-ms-auth
+    environment:
+      <<: *service-env
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-at-least-32-bytes}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-30}
+      FIREBASE_SERVICE_ACCOUNT_PATH: ${FIREBASE_SERVICE_ACCOUNT_PATH:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL:-}
+      FIREBASE_PRIVATE_KEY: ${FIREBASE_PRIVATE_KEY:-}
+
+  customer-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/customer-service } }
+    container_name: shopnova-ms-customer
+    environment:
+      <<: *service-env
+
+  cart-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/cart-service } }
+    container_name: shopnova-ms-cart
+    environment:
+      <<: *service-env
+
+  category-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/category-service } }
+    container_name: shopnova-ms-category
+    environment:
+      <<: *service-env
+
+  brand-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/brand-service } }
+    container_name: shopnova-ms-brand
+    environment:
+      <<: *service-env
+
+  product-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/product-service } }
+    container_name: shopnova-ms-product
+    environment:
+      <<: *service-env
+
+  shop-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/shop-service } }
+    container_name: shopnova-ms-shop
+    environment:
+      <<: *service-env
+
+  campaign-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/campaign-service } }
+    container_name: shopnova-ms-campaign
+    environment:
+      <<: *service-env
+
+  review-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/review-service } }
+    container_name: shopnova-ms-review
+    environment:
+      <<: *service-env
+
+  coupon-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/coupon-service } }
+    container_name: shopnova-ms-coupon
+    environment:
+      <<: *service-env
+
+  order-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/order-service } }
+    container_name: shopnova-ms-order
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    environment:
+      <<: *service-env
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+      POW_DIFFICULTY: ${POW_DIFFICULTY:-4}
+      POW_MIN_DELAY_MS: ${POW_MIN_DELAY_MS:-800}
+      AUTO_CONFIRM_IDLE_MINUTES: ${AUTO_CONFIRM_IDLE_MINUTES:-120}
+
+  complaint-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/complaint-service } }
+    container_name: shopnova-ms-complaint
+    environment:
+      <<: *service-env
+
+  chat-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/chat-service } }
+    container_name: shopnova-ms-chat
+    environment:
+      <<: *service-env
+
+  media-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/media-service } }
+    container_name: shopnova-ms-media
+    environment:
+      <<: *service-env
+      UPLOAD_DIR: /app/uploads
+    volumes: [uploads_data:/app/uploads]
+
+  notification-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/notification-service } }
+    container_name: shopnova-ms-notification
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    environment:
+      <<: *service-env
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      SOCKET_PORT: 9092
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:3000,http://localhost:8080,http://localhost:5173}
+
+  assistant-service:
+    <<: *service
+    build: { context: ., args: { MODULE: services/assistant-service } }
+    container_name: shopnova-ms-assistant
+    environment:
+      <<: *service-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-gemini-3.1-flash-lite}
+      ASSISTANT_MAX_CONCURRENT: ${ASSISTANT_MAX_CONCURRENT:-8}
+
+volumes:
+  pgdata:
+  redisdata:
+  rabbitmqdata:
+  uploads_data:

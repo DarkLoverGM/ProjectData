@@ -1,0 +1,34 @@
+
+# Build
+target/
+**/target/
+*.class
+
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Bí mật / biến môi trường (chỉ commit .env.example)
+.env
+**/.env
+.env.*
+!.env.example
+
+# Log
+*.log
+logs/
+
+# Ảnh người dùng upload (giữ thư mục rỗng)
+uploads/*
+!uploads/.gitkeep
+
+# Frontend / Node (nếu có)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

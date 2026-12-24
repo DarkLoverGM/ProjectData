@@ -1,0 +1,8 @@
+# chat-service: Chat 1-1 người mua - người bán
+# Bảng: conversations, chat_messages
+shopnova:
+  db-name: ${DB_NAME:chat_db}
+
+  messaging:
+    # chat-service không nghe sự kiện miền nào (chỉ phát realtime chat:message)
+    consumer-enabled: false

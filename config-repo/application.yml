@@ -1,0 +1,65 @@
+# ===================================================================
+# Cấu hình DÙNG CHUNG cho mọi service (Config Server phát cho tất cả).
+# File <tên-service>.yml cùng thư mục ghi đè / bổ sung cho từng service.
+# ===================================================================
+spring:
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5s
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${DB_DDL_AUTO:update}
+      naming:
+        # Tên cột camelCase giống schema TypeORM của bản NestJS ("createdAt", "userId"...)
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        globally_quoted_identifiers: true
+        globally_quoted_identifiers_skip_column_definitions: true
+        jdbc:
+          time_zone: UTC
+  # Mỗi service có database riêng: DB_NAME khai báo trong <tên-service>.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${shopnova.db-name}
+    username: ${DB_USERNAME:social}
+    password: ${DB_PASSWORD:social}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+shopnova:
+  internal-secret: ${INTERNAL_API_SECRET:change-me-internal-secret}
+  jwt:
+    access-secret: ${JWT_ACCESS_SECRET:change-me-access-secret-at-least-32-bytes}
+    access-ttl: ${JWT_ACCESS_TTL:15m}
+  cache:
+    ttl: 10m
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,refresh

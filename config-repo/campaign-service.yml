@@ -1,0 +1,4 @@
+# campaign-service: Sự kiện khuyến mãi của Sàn và đăng ký sản phẩm
+# Bảng: campaign, campaign_product
+shopnova:
+  db-name: ${DB_NAME:campaign_db}

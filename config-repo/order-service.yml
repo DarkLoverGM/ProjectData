@@ -1,0 +1,37 @@
+# order-service: Đặt hàng (PoW, hàng đợi FIFO, saga), thanh toán, giao hàng
+# Bảng: orders, order_detail
+shopnova:
+  db-name: ${DB_NAME:order_db}
+  order:
+    pow-difficulty: ${POW_DIFFICULTY:4}
+    pow-min-delay-ms: ${POW_MIN_DELAY_MS:800}
+    auto-confirm-idle-minutes: ${AUTO_CONFIRM_IDLE_MINUTES:120}
+    payment-webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+
+spring:
+  data:
+    redis:
+      # BLPOP của hàng đợi checkout chờ tới 2s → timeout lệnh phải lớn hơn
+      timeout: 10s
+      connect-timeout: 3s
+  # Lab 04: RabbitMQ (demo @Async/Email + phát sự kiện đơn hàng sang notification-service)
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    # Broker chết thì publish thất bại nhanh thay vì treo 60s
+    connection-timeout: ${RABBITMQ_CONNECTION_TIMEOUT:3s}
+    listener:
+      simple:
+        # false = tạm ngừng Consumer (Producer vẫn gửi, message nằm chờ trong Queue)
+        auto-startup: ${RABBITMQ_LISTENER_AUTO_STARTUP:true}
+        concurrency: 1
+        prefetch: 1
+        # Lỗi xử lý: thử lại 2 lần rồi bỏ (không requeue vô hạn)
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 1s

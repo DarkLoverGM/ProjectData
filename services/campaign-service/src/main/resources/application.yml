@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:8108}
+
+spring:
+  application:
+    name: campaign-service
+  # Cấu hình còn lại lấy từ Config Server: config-repo/application.yml + config-repo/campaign-service.yml
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

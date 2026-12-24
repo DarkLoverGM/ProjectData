@@ -1,0 +1,21 @@
+# media-service: Upload ảnh và phục vụ /uploads
+# Không có database.
+
+server:
+  tomcat:
+    # Đọc hết body quá cỡ để client nhận được phản hồi 413 thay vì bị ngắt kết nối
+    max-swallow-size: 10MB
+
+spring:
+  servlet:
+    multipart:
+      # Giống FileInterceptor limits.fileSize = 5MB; vượt quá → 413 "File too large"
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 0
+
+shopnova:
+  media:
+    upload-dir: ${UPLOAD_DIR:./uploads}
+    # Gốc URL ảnh trả cho client (vd http://localhost:3000); rỗng = suy từ request
+    public-base-url: ${PUBLIC_BASE_URL:}

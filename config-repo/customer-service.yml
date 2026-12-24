@@ -1,0 +1,4 @@
+# customer-service: Hồ sơ khách hàng (địa chỉ giao hàng, điểm thưởng)
+# Bảng: customer
+shopnova:
+  db-name: ${DB_NAME:customer_db}

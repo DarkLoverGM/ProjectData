@@ -1,0 +1,4 @@
+# category-service: Danh mục nhiều cấp + mẫu thông số kỹ thuật
+# Bảng: category
+shopnova:
+  db-name: ${DB_NAME:category_db}

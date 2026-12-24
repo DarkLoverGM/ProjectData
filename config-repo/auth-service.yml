@@ -1,0 +1,14 @@
+# auth-service: Tài khoản, đăng nhập JWT + refresh token, phân quyền
+# Bảng: users, refresh_tokens
+shopnova:
+  db-name: ${DB_NAME:auth_db}
+  auth:
+    # Refresh token: JWT HS256 {sub, jti}, DB chỉ lưu SHA-256
+    refresh-secret: ${JWT_REFRESH_SECRET:change-me-refresh-secret-at-least-32-bytes}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}
+  firebase:
+    # Cách 1: đường dẫn file service account JSON; cách 2: 3 biến riêng (private key giữ nguyên \n)
+    service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
+    project-id: ${FIREBASE_PROJECT_ID:}
+    client-email: ${FIREBASE_CLIENT_EMAIL:}
+    private-key: ${FIREBASE_PRIVATE_KEY:}

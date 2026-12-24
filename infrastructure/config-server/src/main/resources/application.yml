@@ -1,0 +1,20 @@
+server:
+  port: ${PORT:8888}
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          # Thư mục chứa file cấu hình của các service (docker: mount vào /config-repo)
+          search-locations: ${CONFIG_REPO:file:./config-repo/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

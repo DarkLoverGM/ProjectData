@@ -1,0 +1,35 @@
+# notification-service: Socket.IO: đẩy sự kiện realtime từ Redis Pub/Sub tới trình duyệt
+# Không có database.
+
+shopnova:
+  messaging:
+    realtime-channel: ${REALTIME_CHANNEL:shopnova:realtime}
+  realtime:
+    # Socket.IO (netty-socketio) chạy cổng riêng; cổng web 8115 chỉ cho actuator/Eureka
+    socket-host: ${SOCKET_HOST:0.0.0.0}
+    socket-port: ${SOCKET_PORT:9092}
+    # Danh sách origin cho phép, phân tách dấu phẩy; rỗng = mọi origin (như NestJS khi không đặt CORS_ORIGIN)
+    cors-origin: ${CORS_ORIGIN:}
+
+spring:
+  # Lab 04: RabbitMQ — Consumer sự kiện đơn hàng (notification.order.queue) do order-service phát
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: ${RABBITMQ_CONNECTION_TIMEOUT:3s}
+    listener:
+      simple:
+        # false = tạm ngừng Consumer để kiểm thử message nằm chờ trong Queue
+        auto-startup: ${RABBITMQ_LISTENER_AUTO_STARTUP:true}
+        concurrency: 1
+        prefetch: 1
+        # Hết lượt thử lại / dữ liệu sai → reject không requeue → sang DLQ notification.order.dlq
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 2s
+          multiplier: 2

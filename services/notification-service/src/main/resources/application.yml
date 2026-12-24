@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:8115}
+
+spring:
+  application:
+    name: notification-service
+  # Cấu hình còn lại lấy từ Config Server: config-repo/application.yml + config-repo/notification-service.yml
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

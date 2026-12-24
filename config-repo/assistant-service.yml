@@ -1,0 +1,17 @@
+# assistant-service: Trợ lý AI Nova (Google Gemini)
+# Không có database: dữ liệu công cụ lấy qua /internal/assistant/** của service sở hữu (CONTRACTS.md §3).
+
+# Trợ lý AI (Gemini). Thiếu GEMINI_API_KEY -> /api/assistant/* trả 503 như bản NestJS.
+assistant:
+  gemini-api-key: ${GEMINI_API_KEY:}
+  gemini-model: ${GEMINI_MODEL:gemini-flash-lite-latest}
+  # Model dự phòng khi model chính quá tải / treo (phân tách bằng dấu phẩy)
+  gemini-fallback-models: ${GEMINI_FALLBACK_MODELS:gemini-3.1-flash-lite}
+  # Số cuộc chat xử lý cùng lúc trên 1 instance; vượt quá -> 503 "Trợ lý đang bận"
+  max-concurrent: ${ASSISTANT_MAX_CONCURRENT:8}
+  gemini-base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+
+shopnova:
+  # Không có bảng sự kiện (không DB) -> không nghe Redis Stream
+  messaging:
+    consumer-enabled: false

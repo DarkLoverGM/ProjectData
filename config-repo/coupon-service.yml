@@ -1,0 +1,7 @@
+# coupon-service: Mã giảm giá, kho voucher, lượt dùng mã
+# Bảng: coupon, user_coupon, coupon_redemption
+shopnova:
+  db-name: ${DB_NAME:coupon_db}
+  coupon:
+    # Lượt dùng mã "reserved" quá hạn (saga đặt hàng không hoàn tất) → job trả lại lượt
+    reservation-ttl: ${COUPON_RESERVATION_TTL:15m}

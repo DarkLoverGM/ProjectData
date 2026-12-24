@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:8101}
+
+spring:
+  application:
+    name: auth-service
+  # Cấu hình còn lại lấy từ Config Server: config-repo/application.yml + config-repo/auth-service.yml
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

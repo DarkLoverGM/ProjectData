@@ -1,0 +1,4 @@
+# brand-service: Thương hiệu
+# Bảng: brand
+shopnova:
+  db-name: ${DB_NAME:brand_db}

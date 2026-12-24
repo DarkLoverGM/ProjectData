@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:8114}
+
+spring:
+  application:
+    name: media-service
+  # Cấu hình còn lại lấy từ Config Server: config-repo/application.yml + config-repo/media-service.yml
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

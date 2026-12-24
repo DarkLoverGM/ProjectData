@@ -1,0 +1,9 @@
+server:
+  port: ${PORT:8107}
+
+spring:
+  application:
+    name: shop-service
+  # Cấu hình còn lại lấy từ Config Server: config-repo/application.yml + config-repo/shop-service.yml
+  config:
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

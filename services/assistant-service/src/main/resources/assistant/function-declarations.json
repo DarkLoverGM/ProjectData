@@ -1,0 +1,267 @@
+[
+  {
+    "name": "search_products",
+    "description": "Tìm sản phẩm đang bán theo từ khóa (tên, mô tả, thương hiệu, danh mục, tên shop), danh mục, khoảng giá. Kết quả ĐÃ KÈM giá, tồn kho, mô tả ngắn, điểm đánh giá và reviewHighlights (1 lời khen + 1 lời chê) — thường đủ để trả lời mà không cần gọi thêm công cụ khác. Từ khóa nên bằng tiếng Việt hoặc tên riêng (VD: \"đồng hồ\", \"tai nghe\", \"iPhone\").",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "keyword": {
+          "type": "STRING",
+          "description": "Từ khóa tìm kiếm. Bỏ trống để lấy tất cả."
+        },
+        "categoryId": {
+          "type": "STRING",
+          "description": "ID danh mục lấy từ list_categories_and_brands"
+        },
+        "brandId": {
+          "type": "STRING",
+          "description": "ID thương hiệu lấy từ list_categories_and_brands"
+        },
+        "minPrice": {
+          "type": "NUMBER",
+          "description": "Giá bán tối thiểu (VND)"
+        },
+        "maxPrice": {
+          "type": "NUMBER",
+          "description": "Giá bán tối đa (VND)"
+        },
+        "inStockOnly": {
+          "type": "BOOLEAN",
+          "description": "Chỉ lấy hàng còn kho"
+        },
+        "sort": {
+          "type": "STRING",
+          "enum": [
+            "best_selling",
+            "price_asc",
+            "price_desc",
+            "rating",
+            "discount",
+            "newest"
+          ]
+        },
+        "limit": {
+          "type": "INTEGER",
+          "description": "Số kết quả, tối đa 10"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_product_detail",
+    "description": "Lấy chi tiết đầy đủ một sản phẩm (mô tả/thông số, giá, % giảm, tồn kho, đánh giá trung bình, shop bán, sự kiện đang tham gia) theo id hoặc slug.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "idOrSlug": {
+          "type": "STRING",
+          "description": "ID hoặc slug sản phẩm"
+        }
+      },
+      "required": [
+        "idOrSlug"
+      ]
+    }
+  },
+  {
+    "name": "get_product_reviews",
+    "description": "Lấy đầy đủ đánh giá của người mua về MỘT sản phẩm (phân bố số sao, nhiều nội dung đánh giá, đánh giá tiêu cực). Chỉ gọi khi khách hỏi kỹ về đánh giá của sản phẩm đó; nếu chỉ cần ý chính thì dùng reviewHighlights từ search_products.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "idOrSlug": {
+          "type": "STRING",
+          "description": "ID hoặc slug sản phẩm"
+        }
+      },
+      "required": [
+        "idOrSlug"
+      ]
+    }
+  },
+  {
+    "name": "list_categories_and_brands",
+    "description": "Liệt kê các danh mục (dạng cây) và thương hiệu của sàn.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {}
+    }
+  },
+  {
+    "name": "get_shop_info",
+    "description": "Thông tin một gian hàng (shop) theo tên: trạng thái duyệt, điểm đánh giá, ngày tham gia, số sản phẩm, sản phẩm bán chạy. Bỏ trống tên để liệt kê các shop đang hoạt động.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "name": {
+          "type": "STRING",
+          "description": "Tên (hoặc một phần tên) shop"
+        }
+      }
+    }
+  },
+  {
+    "name": "list_active_campaigns",
+    "description": "Các sự kiện khuyến mãi / flash sale của sàn đang diễn ra, kèm sản phẩm tham gia và giá sự kiện.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {}
+    }
+  },
+  {
+    "name": "list_active_coupons",
+    "description": "Liệt kê các mã giảm giá đang còn hiệu lực (điều kiện, mức giảm, hạn dùng). Nếu người dùng đã đăng nhập, cho biết mã nào họ đã dùng rồi.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "orderAmount": {
+          "type": "NUMBER",
+          "description": "Tổng tạm tính dự kiến (VND) để lọc mã đủ điều kiện"
+        }
+      }
+    }
+  },
+  {
+    "name": "estimate_checkout",
+    "description": "Tính chính xác số tiền phải trả như lúc đặt hàng thật: tạm tính, tách đơn theo shop, phí ship từng đơn, số tiền giảm của mã, tổng thanh toán, kiểm tra tồn kho. Có thể so sánh nhiều mã cùng lúc. LUÔN dùng công cụ này thay vì tự cộng trừ.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "items": {
+          "type": "ARRAY",
+          "description": "Danh sách sản phẩm. Bỏ trống và đặt useMyCart=true để tính theo giỏ hàng.",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "idOrSlug": {
+                "type": "STRING"
+              },
+              "quantity": {
+                "type": "INTEGER"
+              }
+            },
+            "required": [
+              "idOrSlug"
+            ]
+          }
+        },
+        "useMyCart": {
+          "type": "BOOLEAN",
+          "description": "Dùng giỏ hàng hiện tại của người dùng (cần đăng nhập)"
+        },
+        "couponCodes": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          },
+          "description": "Các mã giảm giá muốn thử (mỗi đơn chỉ dùng được 1 mã). Bỏ trống để tự thử tất cả mã đang hiệu lực và chọn mã lợi nhất."
+        }
+      }
+    }
+  },
+  {
+    "name": "get_my_cart",
+    "description": "Xem giỏ hàng hiện tại của người dùng đang đăng nhập.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {}
+    }
+  },
+  {
+    "name": "get_my_orders",
+    "description": "Danh sách đơn hàng gần đây của người dùng đang đăng nhập (trạng thái đơn, thanh toán, phương thức, tổng tiền, sản phẩm). Có thể lọc theo trạng thái.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "status": {
+          "type": "STRING",
+          "enum": [
+            "pending",
+            "confirmed",
+            "shipping",
+            "delivered",
+            "cancelled"
+          ]
+        },
+        "limit": {
+          "type": "INTEGER",
+          "description": "Số đơn, tối đa 10"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_order_by_code",
+    "description": "Tra cứu chi tiết một đơn hàng của người dùng đang đăng nhập theo mã đơn (VD: ORD-...), kèm hướng dẫn việc có thể làm tiếp (hủy, thanh toán, khiếu nại).",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "orderCode": {
+          "type": "STRING",
+          "description": "Mã đơn hàng"
+        }
+      },
+      "required": [
+        "orderCode"
+      ]
+    }
+  },
+  {
+    "name": "get_my_complaints",
+    "description": "Danh sách khiếu nại của người dùng đang đăng nhập và phản hồi của nhân viên.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {}
+    }
+  },
+  {
+    "name": "propose_action",
+    "description": "Đề xuất 1 thao tác để khách BẤM NÚT XÁC NHẬN trong khung chat (bạn không tự thực hiện được). Dùng khi khách muốn: add_to_cart (thêm sản phẩm vào giỏ), apply_coupon (áp mã ở trang giỏ hàng), cancel_order (hủy đơn chờ xác nhận), create_complaint (gửi khiếu nại/yêu cầu nhân viên hỗ trợ), contact_seller (chat trực tiếp với shop bán sản phẩm, hoặc với nhân viên CSKH nếu không nêu sản phẩm/shop). Có thể gọi nhiều lần cho nhiều thao tác. Kết quả error nghĩa là không đề xuất được, hãy giải thích cho khách.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "action": {
+          "type": "STRING",
+          "enum": [
+            "add_to_cart",
+            "apply_coupon",
+            "cancel_order",
+            "create_complaint",
+            "contact_seller"
+          ]
+        },
+        "idOrSlug": {
+          "type": "STRING",
+          "description": "add_to_cart / contact_seller: id hoặc slug sản phẩm"
+        },
+        "quantity": {
+          "type": "INTEGER",
+          "description": "add_to_cart: số lượng"
+        },
+        "couponCode": {
+          "type": "STRING",
+          "description": "apply_coupon: mã giảm giá"
+        },
+        "orderCode": {
+          "type": "STRING",
+          "description": "cancel_order (bắt buộc) / create_complaint (nếu liên quan đơn): mã đơn ORD-..."
+        },
+        "shopName": {
+          "type": "STRING",
+          "description": "contact_seller: tên shop nếu không có sản phẩm cụ thể"
+        },
+        "subject": {
+          "type": "STRING",
+          "description": "create_complaint: tiêu đề ngắn (3–200 ký tự)"
+        },
+        "content": {
+          "type": "STRING",
+          "description": "create_complaint / contact_seller: tóm tắt vấn đề của khách bằng lời của khách (ngôi thứ nhất), đủ chi tiết để nhân viên/shop xử lý"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  }
+]
